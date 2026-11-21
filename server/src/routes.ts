@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authRouter } from "./modules/auth/auth.routes";
 import { healthRouter } from "./modules/health/health.routes";
+import { providerRouter } from "./modules/providers/provider.routes";
 import { serviceRouter } from "./modules/services/service.routes";
 import { userRouter } from "./modules/users/user.routes";
 
@@ -11,9 +12,9 @@ apiRouter.use("/health", healthRouter);
 apiRouter.use("/auth", authRouter);
 apiRouter.use("/users", userRouter);
 apiRouter.use("/services", serviceRouter);
+apiRouter.use("/providers", providerRouter);
 
 // Future modules (added in later steps):
-// apiRouter.use('/providers', providersRouter);
 // apiRouter.use('/bookings', bookingsRouter);
 // apiRouter.use('/reviews', reviewsRouter);
 // apiRouter.use('/admin', adminRouter);
