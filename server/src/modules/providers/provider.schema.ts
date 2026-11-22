@@ -13,7 +13,7 @@ const httpUrlSchema = z
   .regex(/^https?:\/\//i, "URL must start with http:// or https://");
 
 // A MongoDB id: 24 hex characters. Lowercased so it matches the ids stored in the database.
-const objectIdSchema = z
+export const objectIdSchema = z
   .string()
   .trim()
   .toLowerCase()

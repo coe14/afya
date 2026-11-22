@@ -1,26 +1,67 @@
-import { Router } from "express";
-import mongoose from "mongoose";
+import type { Request, Response, NextFunction } from "express";
+import { ZodError } from "zod";
+import { ApiError } from "../utils/ApiError";
 
-const DB_STATES: Record<number, string> = {
-  0: "disconnected",
-  1: "connected",
-  2: "connecting",
-  3: "disconnecting",
+export const notFoundHandler = (
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): void => {
+  next(
+    new ApiError(
+      404,
+      "NOT_FOUND",
+      `Route not found: ${req.method} ${req.originalUrl}`,
+    ),
+  );
 };
 
-export const healthRouter = Router();
+export const errorHandler = (
+  err: unknown,
+  _req: Request,
+  res: Response,
+  _next: NextFunction,
+): void => {
+  if (err instanceof ApiError) {
+    res.status(err.statusCode).json({
+      error: {
+        message: err.message,
+        ...(err.details !== undefined ? { details: err.details } : {}),
+      },
+    });
+    return;
+  }
 
-// GET /api/v1/health
-healthRouter.get("/", (_req, res) => {
-  const database = DB_STATES[mongoose.connection.readyState] ?? "unknown";
-  const healthy = database === "connected";
+  if (err instanceof ZodError) {
+    res.status(400).json({
+      error: {
+        message: "Validation failed",
+        details: err.flatten(),
+      },
+    });
+    return;
+  }
 
-  res.status(healthy ? 200 : 503).json({
-    data: {
-      status: healthy ? "ok" : "degraded",
-      database,
-      uptimeSeconds: Math.round(process.uptime()),
-      timestamp: new Date().toISOString(),
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "name" in err &&
+    (err as { name?: string }).name === "MongoServerError" &&
+    "code" in err &&
+    (err as { code?: number }).code === 11000
+  ) {
+    res.status(409).json({
+      error: {
+        message: "Duplicate record already exists",
+      },
+    });
+    return;
+  }
+
+  console.error("Unhandled error:", err);
+  res.status(500).json({
+    error: {
+      message: "Internal server error",
     },
   });
-});
+};

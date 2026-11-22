@@ -1,8 +1,8 @@
 import type { Server } from "node:http";
 import { app } from "./app";
-import { connectDB, disconnectDB } from "./config/db";
-import { env } from "./config/env";
-import { logger } from "./utils/logger";
+import { connectDB, disconnectDB } from "./src/config/db";
+import { env } from "./src/config/env";
+import { logger } from "./src/utils/logger";
 
 let server: Server | undefined;
 let shuttingDown = false;

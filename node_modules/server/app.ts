@@ -2,9 +2,9 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import { env } from "./config/env";
-import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
-import { apiRouter } from "./routes";
+import { env } from "./src/config/env";
+import { errorHandler, notFoundHandler } from "./src/middleware/errorHandler";
+import { apiRouter } from "./src/routes";
 
 /**
  * Builds the Express app. It is exported separately from server.ts
