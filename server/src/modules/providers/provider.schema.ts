@@ -18,7 +18,6 @@ export const objectIdSchema = z
   .trim()
   .toLowerCase()
   .regex(/^[a-f0-9]{24}$/, "Must be a valid id");
-
 const qualificationSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(120),
   institution: z.string().trim().min(1).max(120).optional(),
