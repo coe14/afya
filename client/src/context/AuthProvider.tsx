@@ -1,0 +1,63 @@
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useBanner } from '../hooks/useBanner';
+import { refreshSession } from '../lib/apiClient';
+import { authApi } from '../lib/authApi';
+import { setAccessToken, setSessionExpiredHandler } from '../lib/tokenStore';
+import type { LoginInput, User } from '../types/auth';
+import { AuthContext, type AuthContextValue, type AuthStatus } from './AuthContext';
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const { showBanner } = useBanner();
+  const [user, setUser] = useState<User | null>(null);
+  const [status, setStatus] = useState<AuthStatus>('loading');
+
+  // On first load there is no access token in memory, so ask the server to
+  // restore the session from the httpOnly refresh cookie.
+  // (In development React runs this effect twice; refreshSession() is single flight,
+  // so both calls share one request and the refresh token is only used once.)
+  useEffect(() => {
+    let active = true;
+
+    refreshSession().then((session) => {
+      if (!active) return;
+      setUser(session?.user ?? null);
+      setStatus(session ? 'authenticated' : 'anonymous');
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // The API client calls this when a token expired and could not be renewed.
+  useEffect(() => {
+    setSessionExpiredHandler(() => {
+      setUser(null);
+      setStatus('anonymous');
+      showBanner({ variant: 'info', title: 'Session expired', message: 'Please sign in again to continue.' });
+    });
+    return () => setSessionExpiredHandler(null);
+  }, [showBanner]);
+
+  const login = useCallback(async (input: LoginInput) => {
+    const response = await authApi.login(input);
+    setAccessToken(response.data.accessToken);
+    setUser(response.data.user);
+    setStatus('authenticated');
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Even if the server is unreachable, the user must be able to sign out here.
+    }
+    setAccessToken(null);
+    setUser(null);
+    setStatus('anonymous');
+  }, []);
+
+  const value = useMemo<AuthContextValue>(() => ({ user, status, login, logout }), [user, status, login, logout]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
