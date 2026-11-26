@@ -131,6 +131,7 @@ export function ClockIcon(props: IconProps) {
     </BaseIcon>
   );
 }
+<<<<<<< HEAD
 
 export function CheckIcon(props: IconProps) {
   return (
@@ -139,3 +140,5 @@ export function CheckIcon(props: IconProps) {
     </BaseIcon>
   );
 }
+=======
+>>>>>>> 94d41c0 (feat(client): build AppShell, Sidebar, Topbar, and UI components)
