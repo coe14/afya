@@ -4,5 +4,8 @@ node_modules/
 .env
 .env.*
 !.env.example
+<<<<<<< HEAD
 
 client/files/
+=======
+>>>>>>> e5855b8 (chore: ignore node_modules and environment files)

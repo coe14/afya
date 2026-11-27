@@ -1,8 +1,8 @@
 import { Card } from '../../components/ui/Card';
-import { ErrorCard, LoadingCard } from '../../components/ui/CardState';
+import { ErrorCard, LoadingCard } from './CardState';
 import { Chip } from '../../components/ui/Chip';
 import { useApiQuery } from '../../hooks/useApiQuery';
-import { formatDate, getInitials, humanize } from '../../lib/format';
+import { formatDate, getInitials, humanize } from '../../utils/format';
 import type { AdminProviderListItem } from '../../types/provider';
 
 const PAGE_SIZE = 5;

@@ -1,5 +1,5 @@
 import { Card } from '../../components/ui/Card';
-import { ErrorCard, LoadingCard } from '../../components/ui/CardState';
+import { ErrorCard, LoadingCard } from './CardState';
 import { Chip, type ChipTone } from '../../components/ui/Chip';
 import { Detail } from '../../components/ui/Detail';
 import { CheckIcon, ClockIcon, CloseIcon } from '../../components/ui/icons';
@@ -7,7 +7,7 @@ import { useApiQuery } from '../../hooks/useApiQuery';
 import { useAuth } from '../../hooks/useAuth';
 import { ApiRequestError } from '../../lib/apiError';
 import { cn } from '../../lib/cn';
-import { formatDate, getInitials, humanize } from '../../lib/format';
+import { formatDate, getInitials, humanize } from '../../utils/format';
 import type { ProviderProfile, VerificationStatus } from '../../types/provider';
 
 const STATUS_LABEL: Record<VerificationStatus, string> = {

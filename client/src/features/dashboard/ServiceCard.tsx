@@ -2,7 +2,7 @@ import { Card } from '../../components/ui/Card';
 import { Chip } from '../../components/ui/Chip';
 import { Detail } from '../../components/ui/Detail';
 import { cn } from '../../lib/cn';
-import { formatDuration, formatMoney, humanize } from '../../lib/format';
+import { formatDuration, formatMoney, humanize } from '../../utils/format';
 import type { Service } from '../../types/service';
 
 export function ServiceCard({ service }: { service: Service }) {

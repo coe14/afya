@@ -1,6 +1,6 @@
 import { describeApiError } from '../../lib/apiError';
-import { Button } from './Button';
-import { Card } from './Card';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
 
 /** Placeholder shown while a card's data is loading. */
 export function LoadingCard({ label = 'Loading' }: { label?: string }) {

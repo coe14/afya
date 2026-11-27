@@ -1,5 +1,5 @@
 import { Card } from '../../components/ui/Card';
-import { ErrorCard, LoadingCard } from '../../components/ui/CardState';
+import { ErrorCard, LoadingCard } from './CardState';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import type { Service } from '../../types/service';
 import { ServiceCard } from './ServiceCard';
