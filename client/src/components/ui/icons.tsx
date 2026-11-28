@@ -139,3 +139,4 @@ export function CheckIcon(props: IconProps) {
     </BaseIcon>
   );
 }
+
