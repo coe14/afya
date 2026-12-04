@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
-import { Button } from '../components/ui/Button';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { BannerStack } from '../components/ui/BannerStack';
+import { BrandLogo } from '../components/ui/BrandLogo';
+import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { FullScreenLoader } from '../components/ui/FullScreenLoader';
-import { LogoMarkIcon } from '../components/ui/icons';
 import { TextField } from '../components/ui/TextField';
 import { useAuth } from '../hooks/useAuth';
 import { useBanner } from '../hooks/useBanner';
@@ -46,18 +46,20 @@ export function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center px-5 py-10">
       <div className="w-full max-w-md">
-        <div className="mb-8 flex items-center justify-center gap-3">
-          <span className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border-[1.5px] border-gold bg-forest text-gold-soft">
-            <LogoMarkIcon />
-          </span>
-          <span className="font-serif text-2xl font-semibold">AfyaHome Care</span>
+        <div className="mb-8 flex justify-center">
+          <Link to={paths.landing} className="inline-flex items-center rounded-xl focus-visible:outline-offset-4">
+            <BrandLogo />
+          </Link>
         </div>
 
         <BannerStack />
 
         <Card>
-          <h1 className="text-[28px] leading-tight">Sign in</h1>
-          <p className="mt-2 text-[15px] text-muted">Use your AfyaHome Care account.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-gold-ink">Welcome back</p>
+          <h1 className="mt-1.5 text-[28px] leading-tight">Sign in</h1>
+          <p className="mt-2 text-[15px] text-muted">
+            Access your patient, provider, or administrator account.
+          </p>
 
           <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-5">
             <TextField
@@ -82,7 +84,20 @@ export function LoginPage() {
               {submitting ? 'Signing in...' : 'Sign in'}
             </Button>
           </form>
+
+          <div className="mt-6 border-t border-line pt-5 text-center text-sm text-muted">
+            New to AfyaHome Care?{' '}
+            <Link to={paths.register} className="font-semibold text-forest underline-offset-4 hover:underline">
+              Create an account
+            </Link>
+          </div>
         </Card>
+
+        <p className="mt-6 text-center text-sm text-muted">
+          <Link to={paths.landing} className="font-medium text-forest underline-offset-4 hover:underline">
+            &larr; Back to home
+          </Link>
+        </p>
       </div>
     </div>
   );

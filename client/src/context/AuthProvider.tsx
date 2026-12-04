@@ -3,7 +3,7 @@ import { useBanner } from '../hooks/useBanner';
 import { refreshSession } from '../lib/apiClient';
 import { authApi } from '../lib/authApi';
 import { setAccessToken, setSessionExpiredHandler } from '../lib/tokenStore';
-import type { LoginInput, User } from '../types/auth';
+import type { LoginInput, RegisterInput, User } from '../types/auth';
 import { AuthContext, type AuthContextValue, type AuthStatus } from './AuthContext';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -46,6 +46,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('authenticated');
   }, []);
 
+  const register = useCallback(
+    async (input: RegisterInput) => {
+      await authApi.register(input);
+      await login({ email: input.email, password: input.password });
+    },
+    [login],
+  );
+
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -57,7 +65,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('anonymous');
   }, []);
 
-  const value = useMemo<AuthContextValue>(() => ({ user, status, login, logout }), [user, status, login, logout]);
+  const value = useMemo<AuthContextValue>(
+    () => ({ user, status, login, register, logout }),
+    [user, status, login, register, logout],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

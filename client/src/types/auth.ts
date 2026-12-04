@@ -1,4 +1,5 @@
 export type UserRole = 'patient' | 'provider' | 'admin';
+export type RegisterableRole = 'patient' | 'provider';
 export type UserStatus = 'active' | 'suspended' | 'deactivated';
 
 /** The user object returned by the API (secrets are never included). */
@@ -20,6 +21,15 @@ export interface User {
 export interface LoginInput {
   email: string;
   password: string;
+}
+
+export interface RegisterInput {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  role: RegisterableRole;
+  phone?: string;
 }
 
 /** What /auth/login and /auth/refresh return inside `data`. */

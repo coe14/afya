@@ -2,7 +2,9 @@ import { Route, Routes } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { PageMessage } from '../components/ui/PageMessage';
 import { DashboardPage } from '../pages/DashboardPage';
+import { LandingPage } from '../pages/LandingPage';
 import { LoginPage } from '../pages/LoginPage';
+import { RegisterPage } from '../pages/RegisterPage';
 import { paths } from './paths';
 import { RequireAuth } from './RequireAuth';
 
@@ -13,11 +15,13 @@ const comingSoon = (title: string) => (
 export function AppRouter() {
   return (
     <Routes>
+      <Route path={paths.landing} element={<LandingPage />} />
       <Route path={paths.login} element={<LoginPage />} />
+      <Route path={paths.register} element={<RegisterPage />} />
 
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
-          <Route index element={<DashboardPage />} />
+          <Route path={paths.dashboard} element={<DashboardPage />} />
           <Route path={paths.services} element={comingSoon('Services')} />
           <Route path={paths.providers} element={comingSoon('Providers')} />
           <Route path={paths.profile} element={comingSoon('Profile')} />
