@@ -30,6 +30,10 @@ export interface RegisterInput {
   lastName: string;
   role: RegisterableRole;
   phone?: string;
+  specialization?: string;
+  licenseNumber?: string;
+  experience?: string;
+  location?: string;
 }
 
 /** What /auth/login and /auth/refresh return inside `data`. */
