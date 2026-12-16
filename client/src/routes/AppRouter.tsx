@@ -9,11 +9,8 @@ import { ServicesPage } from '../pages/ServicesPage';
 import { ProvidersPage } from '../pages/ProvidersPage';
 import { ProfilePage } from '../pages/ProfilePage';
 import { paths } from './paths';
+import { AdminPage } from '../pages/AdminPage';
 import { RequireAuth } from './RequireAuth';
-
-const comingSoon = (title: string) => (
-  <PageMessage eyebrow="Coming soon" title={title} message={`The ${title} page will be built in a later step.`} />
-);
 
 export function AppRouter() {
   return (
@@ -30,7 +27,7 @@ export function AppRouter() {
           <Route path={paths.profile} element={<ProfilePage />} />
 
           <Route element={<RequireAuth roles={['admin']} />}>
-            <Route path={paths.admin} element={comingSoon('Admin')} />
+            <Route path={paths.admin} element={<AdminPage />} />
           </Route>
 
           <Route

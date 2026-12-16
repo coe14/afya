@@ -1,10 +1,21 @@
 import type { RequestHandler } from "express";
 import {
-  createServiceSchema,
+  serviceChanges,
   listServicesQuerySchema,
   type CreateServiceInput,
 } from "./service.schema";
-import { createService, listServices } from "./service.service";
+import { createService, editService, listServices } from "./service.service";
+import { objectIdSchema } from "../providers/provider.schema";
+
+export const getCatalog: RequestHandler = async (req, res) => {
+  const { services, meta } = await listServices(listServicesQuerySchema.parse(req.query), true);
+  res.json({ data: { services }, meta });
+};
+
+export const updateService: RequestHandler = async (req, res) => {
+  const service = await editService(objectIdSchema.parse(req.params.id), serviceChanges.parse(req.body));
+  res.json({ data: { service } });
+};
 
 // GET /api/v1/services
 export const getServices: RequestHandler = async (req, res) => {

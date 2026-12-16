@@ -79,4 +79,19 @@ export const listServicesQuerySchema = z.object({
  * ──────────────────────────────────────────────────────────── */
 
 export type CreateServiceInput = z.infer<typeof createServiceSchema>;
+
+// A visibility change must never apply the defaults used during creation.
+const fields = createServiceSchema.shape;
+export const serviceChanges = z.strictObject({
+  name: fields.name,
+  category: fields.category,
+  description: fields.description,
+  pricingModel: fields.pricingModel,
+  basePrice: fields.basePrice,
+  defaultDurationMinutes: fields.defaultDurationMinutes,
+  requiresPrescription: z.boolean(),
+  isActive: z.boolean(),
+  allowedProfessions: fields.allowedProfessions.removeDefault(),
+  imageUrl: fields.imageUrl.nullable(),
+}).partial().refine((changes) => Object.keys(changes).length > 0, "No changes supplied");
 export type ListServicesQuery = z.infer<typeof listServicesQuerySchema>;

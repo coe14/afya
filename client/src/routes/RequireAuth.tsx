@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import { FullScreenLoader } from '../components/ui/FullScreenLoader';
 import { PageMessage } from '../components/ui/PageMessage';
 import { useAuth } from '../hooks/useAuth';
@@ -14,6 +14,7 @@ import { paths } from './paths';
 export function RequireAuth({ roles }: { roles?: UserRole[] }) {
   const { user, status } = useAuth();
   const location = useLocation();
+  const context = useOutletContext();
 
   if (status === 'loading') return <FullScreenLoader />;
 
@@ -29,5 +30,5 @@ export function RequireAuth({ roles }: { roles?: UserRole[] }) {
     );
   }
 
-  return <Outlet />;
+  return <Outlet context={context} />;
 }
