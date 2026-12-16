@@ -6,6 +6,7 @@ export type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
 
 export interface AuthContextValue {
   user: User | null;
+  syncUser(user: User): void;
   status: AuthStatus;
   /** Throws an ApiRequestError if the credentials are wrong. */
   login(input: LoginInput): Promise<void>;

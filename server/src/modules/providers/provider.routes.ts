@@ -2,7 +2,7 @@ import { Router } from "express";
 import { authenticate } from "../../middleware/authenticate";
 import { authorize } from "../../middleware/authorize";
 import { validateBody } from "../../middleware/validate";
-import { createMyProfile, getMyProfile } from "./provider.controller";
+import { createMyProfile, getMyProfile, updateMyProfile } from "./provider.controller";
 import { createProviderProfileSchema } from "./provider.schema";
 import { listProviders } from "./provider.directory";
 
@@ -23,3 +23,4 @@ providerRouter.post(
 
 // GET /api/v1/providers/me
 providerRouter.get("/me", providerOnly, getMyProfile);
+providerRouter.patch("/me", providerOnly, updateMyProfile);

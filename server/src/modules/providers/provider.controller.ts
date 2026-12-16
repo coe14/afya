@@ -1,6 +1,30 @@
 import type { RequestHandler } from "express";
 import { ApiError } from "../../utils/ApiError";
 import type { CreateProviderProfileInput } from "./provider.schema";
+import { createProviderProfileSchema } from "./provider.schema";
+import { getCurrentUser } from "../users/user.service";
+import { z } from "zod";
+
+const fields = createProviderProfileSchema.shape;
+const profileChanges = z.strictObject({
+  headline: fields.headline.nullable(),
+  bio: fields.bio.nullable(),
+  yearsOfExperience: fields.yearsOfExperience.nullable(),
+  specialties: fields.specialties.removeDefault().optional(),
+  isAcceptingBookings: z.boolean().optional(),
+});
+
+export const updateMyProfile: RequestHandler = async (req, res) => {
+  if (!req.user) throw ApiError.unauthorized("Authentication required");
+  const changes = profileChanges.parse(req.body);
+  await getCurrentUser(req.user.id);
+  const provider = await getMyProviderProfile(req.user.id);
+  for (const [field, value] of Object.entries(changes)) {
+    provider.set(field, value ?? undefined);
+  }
+  await provider.save();
+  res.json({ data: { provider } });
+};
 import {
   createProviderProfile,
   getMyProviderProfile,

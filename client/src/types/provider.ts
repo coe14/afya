@@ -17,6 +17,10 @@ export interface DirectoryProvider {
 
 /** A provider profile as returned by GET /providers/me. */
 export interface ProviderProfile {
+  bio?: string;
+  yearsOfExperience?: number;
+  specialties: string[];
+  isAcceptingBookings: boolean;
   _id: string;
   profession: Profession;
   headline?: string;
