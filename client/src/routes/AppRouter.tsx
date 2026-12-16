@@ -6,6 +6,7 @@ import { LandingPage } from '../pages/LandingPage';
 import { LoginPage } from '../pages/LoginPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { ServicesPage } from '../pages/ServicesPage';
+import { ProvidersPage } from '../pages/ProvidersPage';
 import { paths } from './paths';
 import { RequireAuth } from './RequireAuth';
 
@@ -24,7 +25,7 @@ export function AppRouter() {
         <Route element={<AppShell />}>
           <Route path={paths.dashboard} element={<DashboardPage />} />
           <Route path={paths.services} element={<ServicesPage />} />
-          <Route path={paths.providers} element={comingSoon('Providers')} />
+          <Route path={paths.providers} element={<ProvidersPage />} />
           <Route path={paths.profile} element={comingSoon('Profile')} />
 
           <Route element={<RequireAuth roles={['admin']} />}>

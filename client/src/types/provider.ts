@@ -2,6 +2,19 @@ import type { Profession } from './service';
 
 export type VerificationStatus = 'pending' | 'approved' | 'rejected' | 'needs_info';
 
+export interface DirectoryProvider {
+  _id: string;
+  name: string;
+  profession: Profession;
+  specialties: string[];
+  city?: string;
+  headline?: string;
+  bio?: string;
+  yearsOfExperience?: number;
+  status: VerificationStatus;
+  isAcceptingBookings: boolean;
+}
+
 /** A provider profile as returned by GET /providers/me. */
 export interface ProviderProfile {
   _id: string;
