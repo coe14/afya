@@ -1,24 +1,18 @@
 import { Card } from '../../components/ui/Card';
 import { ErrorCard, LoadingCard } from './CardState';
 import { Chip } from '../../components/ui/Chip';
-import { useApiQuery } from '../../hooks/useApiQuery';
 import { formatDate, getInitials, humanize } from '../../utils/format';
-import type { AdminProviderListItem } from '../../types/provider';
+import type { Verification } from './useVerification';
 
-const PAGE_SIZE = 5;
-
-/** For admins: the oldest providers waiting for verification (GET /admin/providers?status=pending). */
-export function PendingProvidersCard() {
-  const { state, reload } = useApiQuery<{ providers: AdminProviderListItem[] }>('/admin/providers', {
-    status: 'pending',
-    limit: PAGE_SIZE,
-  });
-
+export function PendingProvidersCard({ pending, query }: { pending: Verification['pending']; query: string }) {
+  const { state, reload } = pending;
   if (state.status === 'loading') return <LoadingCard label="Loading pending providers" />;
   if (state.status === 'error') return <ErrorCard error={state.error} title="Could not load pending providers" onRetry={reload} />;
 
-  const { providers } = state.data;
-  const total = state.meta?.total ?? providers.length;
+  const providers = state.data.providers.filter(({ user, profession, license }) =>
+    [user?.firstName, user?.lastName, humanize(profession), license.number].join(" ").toLowerCase().includes(query)
+  );
+  const total = state.meta?.total ?? state.data.providers.length;
 
   return (
     <Card>
@@ -31,6 +25,8 @@ export function PendingProvidersCard() {
 
       {total === 0 ? (
         <p className="mt-6 text-[15px] leading-relaxed text-muted">No providers are waiting for verification.</p>
+      ) : !providers.length ? (
+        <p className="mt-6 text-muted">No matching providers in this preview.</p>
       ) : (
         <>
           <p className="mt-6 rounded-xl border border-gold-line bg-gold-tint px-4 py-3 text-sm text-gold-dark">

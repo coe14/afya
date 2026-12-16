@@ -15,7 +15,7 @@ export type QueryState<T> =
  *
  * The request is cancelled if the component disappears first.
  */
-export function useApiQuery<T>(path: string, query?: RequestOptions['query']) {
+export function useApiQuery<T>(path: string | null, query?: RequestOptions['query']) {
   const [state, setState] = useState<QueryState<T>>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -23,6 +23,7 @@ export function useApiQuery<T>(path: string, query?: RequestOptions['query']) {
   const queryKey = JSON.stringify(query ?? {});
 
   useEffect(() => {
+    if (!path) return;
     const controller = new AbortController();
 
     api

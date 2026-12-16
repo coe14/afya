@@ -3,7 +3,7 @@ import { ErrorCard, LoadingCard } from './CardState';
 import { Chip, type ChipTone } from '../../components/ui/Chip';
 import { Detail } from '../../components/ui/Detail';
 import { CheckIcon, ClockIcon, CloseIcon } from '../../components/ui/icons';
-import { useApiQuery } from '../../hooks/useApiQuery';
+import type { Verification } from './useVerification';
 import { useAuth } from '../../hooks/useAuth';
 import { ApiRequestError } from '../../lib/apiError';
 import { cn } from '../../lib/cn';
@@ -73,9 +73,9 @@ function StepDot({ state }: { state: StepState }) {
 /* ── The card ────────────────────────────────────────────── */
 
 /** Verification status of the signed-in provider (GET /providers/me). */
-export function ProviderVerificationCard() {
+export function ProviderVerificationCard({ profile, query }: { profile: Verification['profile']; query: string }) {
   const { user } = useAuth();
-  const { state, reload } = useApiQuery<{ provider: ProviderProfile }>('/providers/me');
+  const { state, reload } = profile;
 
   if (state.status === 'loading') return <LoadingCard label="Loading verification status" />;
 
@@ -101,6 +101,9 @@ export function ProviderVerificationCard() {
   const { status } = provider.verification;
   const steps = buildSteps(provider);
   const fullName = user ? `${user.firstName} ${user.lastName}` : 'Provider';
+  if (![fullName, humanize(provider.profession), provider.license.number].join(' ').toLowerCase().includes(query)) {
+    return <Card>No matching provider profile.</Card>;
+  }
 
   return (
     <Card>

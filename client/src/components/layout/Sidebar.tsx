@@ -7,7 +7,6 @@ import type { UserRole } from '../../types/auth';
 import {
   AdminIcon,
   DashboardIcon,
-  LogoMarkIcon,
   ProfileIcon,
   ProvidersIcon,
   ServicesIcon,
@@ -35,16 +34,9 @@ export function Sidebar() {
 
   return (
     <aside aria-label="Primary" className="flex flex-col bg-forest px-4 py-4 text-cream md:w-[248px] md:flex-none md:px-[18px] md:py-7">
-      <div className="flex items-center gap-3 px-1.5">
-        <span className="flex h-[38px] w-[38px] items-center justify-center rounded-[11px] border-[1.5px] border-gold text-gold-soft">
-          <LogoMarkIcon />
-        </span>
-        <span className="font-serif text-xl font-semibold leading-[1.15]">
-          AfyaHome
-          <br />
-          Care
-        </span>
-      </div>
+      <NavLink to={paths.dashboard} className="inline-flex self-start rounded-xl bg-paper px-2">
+        <img src="/images/afya-logo.png" alt="Afya Homecare" className="h-16 w-auto md:h-24" />
+      </NavLink>
 
       <nav aria-label="Main" className="mt-4 flex gap-1 overflow-x-auto md:mt-9 md:flex-col">
         {items.map(({ to, label, Icon }) => (
