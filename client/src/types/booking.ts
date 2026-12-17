@@ -23,14 +23,17 @@ type Person = { firstName: string; lastName: string };
 export interface Booking {
   _id: string;
   bookingNumber: string;
-  patient: Person | null;
+  patient: (Person & { phone?: string; email?: string }) | null;
   provider: { user: Person | null } | null;
   status: 'pending' | 'confirmed' | 'in_progress' | 'rejected' | 'cancelled' | 'completed' | 'no_show';
   scheduledStart: string;
   scheduledEnd: string;
   pricing: { currency: string; total: number };
   serviceSnapshot: { name: string; durationMinutes: number };
-  address?: { line1: string; city: string; location: { coordinates: number[] } };
+  address?: {
+    line1: string; line2?: string; city: string; region?: string; country?: string;
+    location?: { coordinates: [number, number] };
+  };
   patientNotes?: string;
   statusHistory: { at: string; status: string; reason?: string }[];
 }

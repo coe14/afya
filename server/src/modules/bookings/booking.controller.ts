@@ -19,7 +19,7 @@ export const browse: RequestHandler = async (req, res) => {
 };
 export const details: RequestHandler = async (req, res) => {
   const booking = await bookings.getOne(await actor(req), objectIdSchema.parse(req.params.id));
-  res.json({ data: { booking } });
+  res.set('Cache-Control', 'private, no-store').json({ data: { booking } });
 };
 export const create: RequestHandler = async (req, res) => {
   const patient = await actor(req);

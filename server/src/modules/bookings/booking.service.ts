@@ -104,7 +104,7 @@ async function scope(actor: Actor) {
   if (actor.role === 'admin') return {};
   if (actor.role === 'patient') return { patient: actor.id };
   const provider = await Provider.findOne({ user: actor.id }).select('_id');
-  return { provider: provider?._id ?? null };
+  return { provider: provider?._id ?? { $in: [] } };
 }
 
 const fields = 'bookingNumber patient provider serviceSnapshot scheduledStart scheduledEnd status pricing statusHistory';
@@ -124,9 +124,14 @@ export async function list(actor: Actor, query: { page: number; limit: number; v
 
 export async function getOne(actor: Actor, id: string) {
   const result = await Booking.findOne({ ...await scope(actor), _id: id })
-    .select(fields + (actor.role === 'admin' ? '' : ' address patientNotes')).populate(names);
+    .select(fields + (actor.role === 'admin' ? '' : ' address +patientNotes'));
   if (!result) throw ApiError.notFound('Booking not found.');
-  return result;
+  // Only fetch contact fields after the ownership check, and never on list queries.
+  const contact = actor.role === 'admin' || (actor.role === 'provider' && active.includes(result.status));
+  return result.populate(contact ? [
+    { path: 'patient', select: 'firstName lastName email phone' },
+    names[1],
+  ] : names);
 }
 
 export async function change(actor: Actor, id: string, decision: Decision) {

@@ -11,17 +11,48 @@ import type { Booking, BookingAction } from '../../types/booking';
 import { formatDuration, formatMoney, humanize } from '../../utils/format';
 import { ErrorCard, LoadingCard } from '../dashboard/CardState';
 
-function VisitDetails({ id }: { id: string }) {
+function VisitDetails({ id, role }: { id: string; role: UserRole }) {
   const { state, reload } = useApiQuery<{ booking: Booking }>('/bookings/' + id);
   if (state.status === 'loading') return <LoadingCard label="Loading visit details" />;
   if (state.status === 'error') return <ErrorCard title="Could not load visit" error={state.error} onRetry={reload} />;
-  const { address, patientNotes, statusHistory, bookingNumber } = state.data.booking;
+  const { patient, address, patientNotes, statusHistory, bookingNumber } = state.data.booking;
+  const [lng, lat] = address?.location?.coordinates ?? [];
+  const mapped = typeof lat === 'number' && Math.abs(lat) <= 90 && typeof lng === 'number' && Math.abs(lng) <= 180;
+  const heading = 'mb-1 text-xs font-semibold uppercase tracking-wider text-gold-ink';
+  const link = 'inline-block font-semibold text-forest underline underline-offset-4';
   return (
-    <div className="space-y-2 rounded-xl bg-cream p-4 text-sm wrap-anywhere">
-      <p className="font-semibold">{bookingNumber}</p>
-      {address && <p>{address.line1}, {address.city} · {address.location.coordinates.slice().reverse().join(', ')}</p>}
-      {patientNotes && <p className="whitespace-pre-line">Visit notes · {patientNotes}</p>}
-      <ol className="space-y-1 border-t border-line pt-2">
+    <div className="space-y-5 rounded-xl bg-cream p-5 text-sm wrap-anywhere">
+      <div className="grid gap-5 sm:grid-cols-2">
+        {role !== 'patient' && <section className="space-y-1">
+          <h4 className={heading}>Patient details</h4>
+          {patient ? <>
+            <p className="font-semibold">{patient.firstName} {patient.lastName}</p>
+            {patient.phone && <a className={link} href={'tel:' + patient.phone}>{patient.phone}</a>}
+            {patient.email && <p>{patient.email}</p>}
+            {!patient.phone && patient.email && <p className="text-muted">No phone number provided.</p>}
+          </> : <p>Patient account unavailable.</p>}
+        </section>}
+        {address && <section>
+          <h4 className={heading}>Visit location</h4>
+          <p>{[address.line1, address.line2, address.city, address.region, address.country].filter(Boolean).join(', ')}</p>
+          {mapped && <>
+            <p className="my-1 text-muted">{lat}, {lng}</p>
+            <a className={link} href={`https://www.google.com/maps?q=${lat},${lng}`} target="_blank" rel="noopener noreferrer">
+              Open in Google Maps
+            </a>
+          </>}
+        </section>}
+      </div>
+      {role !== 'admin' && <section className="rounded-xl border border-line bg-paper p-4">
+        <h4 className={heading}>Notes for the provider</h4>
+        <p className="whitespace-pre-wrap leading-relaxed">{patientNotes?.trim() || 'No notes provided.'}</p>
+      </section>}
+      <div className="border-t border-line pt-4">
+        <h4 className={heading}>Booking reference</h4>
+        <p>{bookingNumber}</p>
+      </div>
+      <h4 className={heading}>Status timeline</h4>
+      <ol className="space-y-1">
         {statusHistory.map((event, index) => <li key={index}>
           {humanize(event.status)} · {new Date(event.at).toLocaleString()} {event.reason && '— ' + event.reason}
         </li>)}
@@ -73,7 +104,7 @@ function Visit({ booking, role, refresh }: { booking: Booking; role: UserRole; r
         {!action && actions.map(key => <Button key={key} variant={key === 'cancel' || key === 'reject' ? 'ghost' : 'primary'}
           onClick={() => choose(key)}>{labels[key]}</Button>)}
       </div>
-      {details && <VisitDetails id={booking._id} />}
+      {details && <VisitDetails id={booking._id} role={role} />}
       {action && <form className="space-y-3 rounded-xl bg-gold-tint p-4" onSubmit={async e => {
         e.preventDefault();
         const reason = new FormData(e.currentTarget).get('reason');

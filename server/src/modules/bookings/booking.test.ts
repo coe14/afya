@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { Booking, Provider, Service, User } from '../../models';
 import { createSchema } from './booking.schema';
-import { change, choices, overlap, reserve } from './booking.service';
+import { change, choices, getOne, list, overlap, reserve } from './booking.service';
 import { options } from './booking.controller';
 import { logger } from '../../utils/logger';
 import type { Request, Response } from 'express';
@@ -11,6 +11,52 @@ import { checkSchedule, transition } from './booking.rules';
 
 const id = () => new mongoose.Types.ObjectId().toString();
 const patient = id();
+
+test('detail ownership, contact projections and private notes', async t => {
+  const key = id();
+  const assigned = id();
+  const profileId = new mongoose.Types.ObjectId();
+  const patientId = new mongoose.Types.ObjectId(patient);
+  let status = 'pending';
+  let contact = false;
+  let notes = false;
+  t.mock.method(Provider, 'findOne', (filter: { user: string }) => ({
+    select: async () => ({ _id: filter.user === assigned ? profileId : new mongoose.Types.ObjectId() }),
+  }));
+  // Keep Mongoose field selection and population intact, replacing only database reads.
+  type Projection = { projection: Record<string, number> };
+  t.mock.method(Booking.collection, 'findOne', (filter: { patient?: string; provider?: string }, opts: Projection) => {
+    if (filter.patient && String(filter.patient) !== patient) return null;
+    if (filter.provider && String(filter.provider) !== String(profileId)) return null;
+    notes = opts.projection.patientNotes === 1;
+    return { _id: new mongoose.Types.ObjectId(key), patient: patientId, status };
+  });
+  t.mock.method(User.collection, 'find', (_filter: unknown, opts: Projection) => {
+    contact = opts.projection.email === 1 && opts.projection.phone === 1;
+    assert.equal(opts.projection.email, opts.projection.phone);
+    return { toArray: async () => [] };
+  });
+  const owner = { id: assigned, role: 'provider' as const };
+  for (status of ['pending', 'confirmed', 'in_progress', 'completed', 'cancelled', 'rejected']) {
+    await getOne(owner, key);
+    assert.equal(contact, ['pending', 'confirmed', 'in_progress'].includes(status));
+    assert.equal(notes, true);
+  }
+  await getOne({ role: 'admin', id: id() }, key);
+  assert.equal(contact, true);
+  assert.equal(notes, false);
+  await getOne({ role: 'patient', id: patient }, key);
+  assert.equal(contact, false);
+  await assert.rejects(getOne({ role: 'provider', id: id() }, key), /not found/);
+  await assert.rejects(getOne({ role: 'patient', id: id() }, key), /not found/);
+  t.mock.method(Booking.collection, 'find', () => ({
+    toArray: async () => [{ _id: new mongoose.Types.ObjectId(key), patient: patientId }],
+  }));
+  t.mock.method(Booking, 'countDocuments', async () => 1);
+  contact = true;
+  await list(owner, { page: 1, limit: 5, view: 'active' });
+  assert.equal(contact, false);
+});
 const start = new Date('2099-01-01T12:00:00Z');
 const end = new Date('2099-01-01T12:30:00Z');
 const body = {
