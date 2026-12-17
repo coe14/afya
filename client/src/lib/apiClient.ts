@@ -100,15 +100,14 @@ let refreshInFlight: Promise<SessionPayload | null> | null = null;
  * Returns null if there is no valid session.
  *
  * "Single flight": if it is called again while a refresh is running, everyone gets
- * the SAME result. Refresh tokens work only once, so two parallel refreshes would
- * look like token theft to the server and end all sessions.
+ * the same result because the server rotates the cookie after each refresh.
  */
 export function refreshSession(): Promise<SessionPayload | null> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
-        const response = await send<SessionPayload>('/auth/refresh', { method: 'POST', auth: false });
-        setAccessToken(response.data.accessToken);
+        const response = await send<SessionPayload | null>('/auth/refresh', { method: 'POST', auth: false });
+        setAccessToken(response.data?.accessToken ?? null);
         return response.data;
       } catch {
         setAccessToken(null);

@@ -1,6 +1,29 @@
-import type { RequestHandler } from 'express';
+import type { RequestHandler, Response } from 'express';
+import { isProduction } from '../../config/env';
 import type { LoginInput, RegisterInput } from './auth.schema';
-import { loginUser, registerUser } from './auth.service';
+import { loginUser, registerUser, renewSession, revokeSession, type LoginResult } from './auth.service';
+
+const cookie = 'afya_refresh';
+const options = { httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/api/v1/auth' } as const;
+
+function sendSession(res: Response, { user, accessToken, refreshToken, expiresAt }: LoginResult) {
+  res.cookie(cookie, refreshToken, { ...options, expires: expiresAt });
+  res.set('Cache-Control', 'no-store').json({ data: { user, accessToken } });
+}
+
+export const refresh: RequestHandler = async (req, res) => {
+  const token = req.cookies?.[cookie];
+  const session = typeof token === 'string' ? await renewSession(token) : null;
+  if (session) return sendSession(res, session);
+  res.set('Cache-Control', 'no-store').json({ data: null });
+};
+
+export const logout: RequestHandler = async (req, res) => {
+  const token = req.cookies?.[cookie];
+  res.clearCookie(cookie, options);
+  if (typeof token === 'string') await revokeSession(token);
+  res.json({ data: { message: 'Signed out' } });
+};
 
 // POST /api/v1/auth/register
 export const register: RequestHandler = async (req, res) => {
@@ -17,7 +40,5 @@ export const login: RequestHandler = async (req, res) => {
   // validateBody(loginSchema) already checked and cleaned this data.
   const input: LoginInput = req.body;
 
-  const { user, accessToken } = await loginUser(input);
-
-  res.status(200).json({ data: { user, accessToken } });
+  sendSession(res, await loginUser(input));
 };

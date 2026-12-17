@@ -1,4 +1,6 @@
 import bcrypt from 'bcryptjs';
+import { createHmac, randomBytes } from 'node:crypto';
+import { env } from '../../config/env';
 import { User, type UserDocument } from '../../models';
 import { ApiError } from '../../utils/ApiError';
 import { signAccessToken } from '../../utils/tokens';
@@ -46,6 +48,45 @@ const DUMMY_PASSWORD_HASH = bcrypt.hashSync('not-a-real-password', 12);
 export interface LoginResult {
   user: UserDocument;
   accessToken: string;
+  refreshToken: string;
+  expiresAt: Date;
+}
+
+function digest(token: string) {
+  return createHmac('sha256', env.JWT_REFRESH_SECRET).update(token).digest('hex');
+}
+
+function newSession() {
+  const units: Record<string, number> = { s: 1000, m: 60000, h: 3600000, d: 86400000, w: 604800000 };
+  const ttl = /^([1-9]\d*)([smhdw])$/.exec(env.JWT_REFRESH_TTL);
+  if (!ttl) throw new Error('JWT_REFRESH_TTL must be a duration such as 7d');
+  const expiresAt = new Date(Date.now() + Number(ttl[1]) * units[ttl[2]]);
+  const refreshToken = randomBytes(32).toString('base64url');
+  return { refreshToken, record: { tokenHash: digest(refreshToken), expiresAt } };
+}
+
+function sessionResult(user: UserDocument, session: ReturnType<typeof newSession>): LoginResult {
+  return {
+    user,
+    accessToken: signAccessToken({ id: user.id, role: user.role }),
+    refreshToken: session.refreshToken,
+    expiresAt: session.record.expiresAt,
+  };
+}
+
+export async function renewSession(token: string) {
+  const session = newSession();
+  // Match and replace the same unexpired entry in one database operation.
+  const user = await User.findOneAndUpdate({
+    status: 'active',
+    refreshTokens: { $elemMatch: { tokenHash: digest(token), expiresAt: { $gt: new Date() } } },
+  }, { $set: { 'refreshTokens.$': session.record } }, { new: true });
+  return user ? sessionResult(user, session) : null;
+}
+
+export async function revokeSession(token: string) {
+  const tokenHash = digest(token);
+  await User.updateOne({ 'refreshTokens.tokenHash': tokenHash }, { $pull: { refreshTokens: { tokenHash } } });
 }
 
 /**
@@ -75,10 +116,15 @@ export async function loginUser(input: LoginInput): Promise<LoginResult> {
     throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'Your account has been suspended. Please contact support.');
   }
 
-  user.lastLoginAt = new Date();
-  await user.save();
-
-  const accessToken = signAccessToken({ id: user.id, role: user.role });
-
-  return { user, accessToken };
+  const session = newSession();
+  const active = await User.findOneAndUpdate(
+    { _id: user._id, status: 'active' },
+    {
+      $set: { lastLoginAt: new Date() },
+      $push: { refreshTokens: { $each: [session.record], $slice: -10 } },
+    },
+    { new: true },
+  );
+  if (!active) throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+  return sessionResult(active, session);
 }

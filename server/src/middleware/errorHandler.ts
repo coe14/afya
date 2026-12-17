@@ -25,6 +25,7 @@ export const errorHandler = (
   if (err instanceof ApiError) {
     res.status(err.statusCode).json({
       error: {
+        code: err.code,
         message: err.message,
         ...(err.details !== undefined ? { details: err.details } : {}),
       },
@@ -35,8 +36,9 @@ export const errorHandler = (
   if (err instanceof ZodError) {
     res.status(400).json({
       error: {
+        code: "VALIDATION_ERROR",
         message: "Validation failed",
-        details: err.flatten(),
+        details: err.issues.map(({ path, message }) => ({ path: path.join("."), message })),
       },
     });
     return;
@@ -52,6 +54,7 @@ export const errorHandler = (
   ) {
     res.status(409).json({
       error: {
+        code: "CONFLICT",
         message: "Duplicate record already exists",
       },
     });
@@ -61,6 +64,7 @@ export const errorHandler = (
   console.error("Unhandled error:", err);
   res.status(500).json({
     error: {
+      code: "INTERNAL_ERROR",
       message: "Internal server error",
     },
   });
