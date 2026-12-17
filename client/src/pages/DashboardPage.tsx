@@ -1,3 +1,4 @@
+import { BookingsPanel } from '../features/bookings/BookingsPanel';
 import { useOutletContext } from "react-router-dom";
 import { useApiQuery } from "../hooks/useApiQuery";
 import type { Service } from "../types/service";
@@ -62,6 +63,7 @@ export function DashboardPage() {
           </a>
         )}
       </nav>
+      <BookingsPanel role={user.role} />
       <div id="services" className="grid gap-6 lg:grid-cols-2" aria-live="polite">
         <ServiceHighlights result={services} query={query} />
         {user.role !== "patient" && (

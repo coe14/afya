@@ -17,3 +17,20 @@ export interface VisitRequest {
   address: { line1: string; city: string; latitude: number; longitude: number };
   patientNotes: string;
 }
+
+export type BookingAction = 'accept' | 'reject' | 'cancel' | 'complete';
+type Person = { firstName: string; lastName: string };
+export interface Booking {
+  _id: string;
+  bookingNumber: string;
+  patient: Person | null;
+  provider: { user: Person | null } | null;
+  status: 'pending' | 'confirmed' | 'in_progress' | 'rejected' | 'cancelled' | 'completed' | 'no_show';
+  scheduledStart: string;
+  scheduledEnd: string;
+  pricing: { currency: string; total: number };
+  serviceSnapshot: { name: string; durationMinutes: number };
+  address?: { line1: string; city: string; location: { coordinates: number[] } };
+  patientNotes?: string;
+  statusHistory: { at: string; status: string; reason?: string }[];
+}
