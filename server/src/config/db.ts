@@ -15,12 +15,12 @@ mongoose.connection.on("disconnected", () =>
   logger.warn("MongoDB disconnected"),
 );
 mongoose.connection.on("error", (error) =>
-  logger.error("MongoDB connection error", { error }),
+  logger.error("MongoDB connection error", { name: error.name }),
 );
 
 export async function connectDB(): Promise<typeof mongoose> {
   return mongoose.connect(env.MONGODB_URI, {
-    serverSelectionTimeoutMS: 5000,
+    serverSelectionTimeoutMS: 15000,
     // In production, indexes are created deliberately via scripts/syncIndexes.ts.
     autoIndex: !isProduction,
   });

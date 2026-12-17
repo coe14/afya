@@ -47,7 +47,20 @@ export function BookingDialog({ service, provider, close }: {
       </div>
       {state.status === 'loading' && <LoadingCard label="Finding bookable visits" />}
       {state.status === 'error' && <ErrorCard title="Could not load offers" error={state.error} onRetry={reload} />}
-      {state.status === 'success' && !offer && <p>No eligible ETB offers are available for this selection.</p>}
+      {state.status === 'success' && !offer && (
+        <div role="status" className="space-y-3 rounded-xl bg-cream p-5">
+          <p className="font-semibold text-forest">
+            {service ? 'No provider is available for this service yet.' : 'This provider has no bookable services right now.'}
+          </p>
+          <p className="text-sm text-muted">A verified provider must offer the service in ETB and be accepting bookings.</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Button variant="ghost" onClick={() => { select(0); reload(); }}>Check again</Button>
+            <Link className="font-semibold text-forest underline" to={service ? '/providers' : '/services'}>
+              {service ? 'Browse providers' : 'Browse services'}
+            </Link>
+          </div>
+        </div>
+      )}
       {receipt && <div role="status" className="space-y-3 rounded-xl bg-green-tint p-5">
         <p>Waiting for provider confirmation.</p><p className="text-sm wrap-anywhere">{receipt}</p>
         <Link to="/dashboard" className="font-semibold underline">View bookings</Link>

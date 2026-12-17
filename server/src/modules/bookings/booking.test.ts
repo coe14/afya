@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { Booking, Provider, Service, User } from '../../models';
 import { createSchema } from './booking.schema';
-import { change, overlap, reserve } from './booking.service';
+import { change, choices, overlap, reserve } from './booking.service';
+import { options } from './booking.controller';
+import { logger } from '../../utils/logger';
+import type { Request, Response } from 'express';
 import { checkSchedule, transition } from './booking.rules';
 
 const id = () => new mongoose.Types.ObjectId().toString();
@@ -23,6 +26,39 @@ const provider = new Provider({
 const service = new Service({
   _id: body.service, name: 'Visit', category: 'nursing', pricingModel: 'hourly',
   basePrice: { currency: 'ETB', amount: 50000 }, defaultDurationMinutes: 30,
+});
+
+test('empty directory, missing optional hours and inactive links', async t => {
+  const row = {
+    ...provider.toObject(), user: { firstName: 'Test', lastName: 'Provider' },
+    availability: undefined, serviceArea: { radiusKm: 10, location: { coordinates: [38, 9] } },
+  };
+  const rows: typeof row[] = [];
+  t.mock.method(Provider, 'find', () => ({ populate: () => ({ lean: async () => rows }) }));
+  t.mock.method(Service, 'find', () => ({ lean: async () => [service.toObject()] }));
+  const filter = { service: body.service };
+  assert.deepEqual(await choices(filter), []);
+  rows.push(row);
+  const [offer] = await choices(filter);
+  assert.equal(offer.total, 25000);
+  assert.equal(offer.timezone, 'UTC');
+  assert.deepEqual(offer.weekly, []);
+  row.services[0].isActive = false;
+  assert.deepEqual(await choices(filter), []);
+});
+
+test('options distinguish transient database failures and omit private data from logs', async t => {
+  const req = { user: { id: patient, role: 'patient' }, query: { service: body.service } } as unknown as Request;
+  const log = t.mock.method(logger, 'error', () => {});
+  const cause = new Error('private fixture text');
+  t.mock.method(User, 'findById', async () => { throw cause; });
+  for (const [name, statusCode] of [['MongooseServerSelectionError', 503], ['TypeError', 500]] as const) {
+    cause.name = name;
+    await assert.rejects(async () => options(req, {} as Response, () => {}), { statusCode });
+  }
+  const output = JSON.stringify(log.mock.calls.map(call => call.arguments));
+  assert.match(output, /MongooseServerSelectionError/);
+  for (const privateValue of [patient, body.service, cause.message]) assert.ok(!output.includes(privateValue));
 });
 
 test('invalid dates, blocked hours and permissions', () => {

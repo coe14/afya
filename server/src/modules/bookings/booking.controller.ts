@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from 'express';
 import { z } from 'zod';
 import { ApiError } from '../../utils/ApiError';
+import { logger } from '../../utils/logger';
 import { getCurrentUser } from '../users/user.service';
 import { objectIdSchema } from '../providers/provider.schema';
 import { actionSchema, createSchema, listSchema, optionsSchema } from './booking.schema';
@@ -30,8 +31,32 @@ export const decide: RequestHandler = async (req, res) => {
   res.json({ data: { booking } });
 };
 export const options: RequestHandler = async (req, res) => {
-  await actor(req);
-  res.json({ data: { options: await bookings.choices(optionsSchema.parse(req.query)) } });
+  const filter = optionsSchema.parse(req.query);
+  const started = Date.now();
+  let stage = 'account';
+  try {
+    await actor(req);
+    stage = 'offers';
+    const offers = await bookings.choices(filter);
+    res.json({ data: { options: offers } });
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    const name = error instanceof Error ? error.name : 'UnknownError';
+    const temporary = [
+      'MongooseServerSelectionError', 'MongoServerSelectionError', 'MongoNetworkError',
+      'MongoNetworkTimeoutError', 'MongoOperationTimeoutError', 'MongoWaitQueueTimeoutError',
+    ].includes(name) || (error instanceof Error && /buffering timed out/i.test(error.message));
+    // Never log the request, database URI, or raw exception message.
+    logger.error('Booking options failed', {
+      stage, name, temporary, elapsedMs: Date.now() - started,
+      selection: filter.service ? 'service' : 'provider',
+      source: error instanceof Error ? error.stack?.match(/booking\.(?:controller|service|rules)\.[jt]s:\d+:\d+/)?.[0] : undefined,
+    });
+    if (temporary) {
+      throw new ApiError(503, 'BOOKING_OPTIONS_UNAVAILABLE', 'Cannot check availability right now. Please try again shortly.');
+    }
+    throw new ApiError(500, 'BOOKING_OPTIONS_FAILED', 'Unable to load booking options.');
+  }
 };
 export const setOfferings: RequestHandler = async (req, res) => {
   const ids = z.array(objectIdSchema).max(30).parse(req.body.serviceIds);

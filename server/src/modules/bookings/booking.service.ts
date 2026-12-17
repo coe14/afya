@@ -17,18 +17,21 @@ export async function choices(filter: { provider?: string; service?: string }) {
   }).populate<{ user: { firstName: string; lastName: string } | null }>({
     path: 'user', match: { status: 'active', role: 'provider' }, select: 'firstName lastName',
   }).lean();
+  if (!providers.length) return [];
   const services = await Service.find({ isActive: true, _id: filter.service ?? {
-    $in: providers.flatMap(p => p.services.map(s => s.service)),
+    $in: providers.flatMap(p => (p.services ?? []).map(s => s.service)),
   } }).lean();
   return providers.flatMap(p => {
     const owner = p.user;
-    if (!owner || (p.license.expiresAt && p.license.expiresAt <= new Date())) return [];
+    if (!owner || !p.services?.length || !p.license || !p.serviceArea?.location ||
+        (p.license.expiresAt && p.license.expiresAt <= new Date())) return [];
     return services.flatMap(s => {
       const price = quote(p, s);
       return price ? [{
         provider: p._id, name: owner.firstName + ' ' + owner.lastName, service: s._id, title: s.name,
         city: p.serviceArea.city, radius: p.serviceArea.radiusKm, prescription: s.requiresPrescription,
-        timezone: p.availability.timezone, weekly: p.availability.weekly, ...price,
+        // Lean reads skip the model defaults on older profiles.
+        timezone: p.availability?.timezone ?? 'UTC', weekly: p.availability?.weekly ?? [], ...price,
       }] : [];
     });
   });

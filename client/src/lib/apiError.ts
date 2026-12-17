@@ -118,6 +118,10 @@ export function describeApiError(error: unknown, fallbackTitle = 'Something went
     return { title: 'Too many requests', message: 'Please wait a moment and try again.', details: [] };
   }
 
+  if (error.code === 'BOOKING_OPTIONS_UNAVAILABLE' || error.code === 'BOOKING_OPTIONS_FAILED') {
+    return { title: 'Could not check availability', message: error.message, details: [] };
+  }
+
   if (error.status >= 500) {
     return { title: 'Server error', message: 'Something went wrong on our side. Please try again later.', details: [] };
   }
