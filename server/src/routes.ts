@@ -16,6 +16,6 @@ apiRouter.use("/services", serviceRouter);
 apiRouter.use("/providers", providerRouter);
 apiRouter.use("/admin", adminRouter);
 
-// Future modules (added in later steps):
-// apiRouter.use('/bookings', bookingsRouter);
+import { bookingRouter } from "./modules/bookings/booking.routes";
+apiRouter.use("/bookings", bookingRouter);
 // apiRouter.use('/reviews', reviewsRouter);
