@@ -21,6 +21,27 @@ function BaseIcon({ className = 'h-5 w-5', children }: IconProps & { children: R
   );
 }
 
+export function ChevronDownIcon(props: IconProps) {
+  return <BaseIcon {...props}><path d="m6 9 6 6 6-6" /></BaseIcon>;
+}
+
+export function RefreshIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6" />
+    </BaseIcon>
+  );
+}
+
+export function MapPinIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </BaseIcon>
+  );
+}
+
 export function LogoMarkIcon(props: IconProps) {
   return (
     <BaseIcon {...props}>

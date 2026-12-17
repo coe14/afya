@@ -1,4 +1,5 @@
 import { BookingsPanel } from '../features/bookings/BookingsPanel';
+import { ChevronDownIcon, SearchIcon } from '../components/ui/icons';
 import { useOutletContext } from "react-router-dom";
 import { useApiQuery } from "../hooks/useApiQuery";
 import type { Service } from "../types/service";
@@ -14,6 +15,10 @@ const SUBTITLES: Record<UserRole, string> = {
   provider: "Your verification status and the services you can offer.",
   patient: "Browse the services available for care at home.",
 };
+
+const summary = "group flex min-h-32 items-center justify-between gap-4 rounded-2xl border px-6 py-5 text-left transition-shadow hover:shadow-md";
+const lightSummary = summary + " border-[#DCCFBC] bg-[#FAF7F2] text-[#3D3026] hover:border-[#BBA98E]";
+const indicator = "size-9 shrink-0 rounded-full bg-current/10 p-2 motion-safe:transition-transform motion-safe:group-hover:translate-y-0.5";
 
 export function DashboardPage() {
   const { user } = useAuth();
@@ -43,31 +48,46 @@ export function DashboardPage() {
         </p>
       </header>
 
-      <nav aria-label="Quick actions" className="mb-6 grid gap-3 sm:grid-cols-2">
+      <nav aria-label="Quick actions" className="mb-8 grid auto-rows-fr gap-4 sm:grid-cols-2">
         <a href="#services" onClick={() => setQuery("")}
-          className="rounded-2xl bg-forest p-5 text-cream hover:underline">
-          <strong className="block text-lg">{count ?? "—"} available services</strong>
-          View service highlights ↓
+          className={summary + " border-[#1F3A2B] bg-[#1F3A2B] text-[#FAF7F2] hover:bg-[#294B38]"}>
+          <span>
+            <strong className="block font-serif text-2xl leading-tight">
+              {count ?? "—"} available {count === 1 ? "service" : "services"}
+            </strong>
+            <span className="mt-2 block text-sm font-medium text-[#F6F0E6]">View service highlights</span>
+          </span>
+          <ChevronDownIcon className={indicator} />
         </a>
         {user.role === "patient" ? (
-          <button className="rounded-2xl border border-line bg-paper p-5 text-left hover:underline"
+          <button className={lightSummary}
             onClick={() => document.querySelector<HTMLInputElement>('input[type="search"]')?.focus()}>
-            <strong className="block text-lg">{user.isEmailVerified ? "Email verified" : "Email unverified"}</strong>
-            Search service highlights
+            <span>
+              <strong className="block font-serif text-2xl leading-tight">{user.isEmailVerified ? "Email verified" : "Email unverified"}</strong>
+              <span className="mt-2 block text-sm font-medium text-[#1F3A2B]">Search service highlights</span>
+            </span>
+            <SearchIcon className={indicator} />
           </button>
         ) : (
           <a href="#verification" onClick={() => setQuery("")}
-            className="rounded-2xl border border-line bg-paper p-5 hover:underline">
-            <strong className="block text-lg">{verification.message}</strong>
-            View verification details ↓
+            className={lightSummary}>
+            <span>
+              <strong className="block font-serif text-2xl leading-tight">
+                {user.role === "provider" && verification.profile.state.status === "success" &&
+                  verification.profile.state.data.provider.verification.status === "approved"
+                  ? "Profile approved" : verification.message.replace(/\.$/, "")}
+              </strong>
+              <span className="mt-2 block text-sm font-medium text-[#1F3A2B]">View verification details</span>
+            </span>
+            <ChevronDownIcon className={indicator} />
           </a>
         )}
       </nav>
       <BookingsPanel role={user.role} />
-      <div id="services" className="grid gap-6 lg:grid-cols-2" aria-live="polite">
+      <div id="services" className="grid scroll-mt-6 gap-6 lg:grid-cols-2" aria-live="polite">
         <ServiceHighlights result={services} query={query} />
         {user.role !== "patient" && (
-          <div id="verification">
+          <div id="verification" className="scroll-mt-6">
             {user.role === "provider" ? (
               <ProviderVerificationCard profile={verification.profile} query={query} />
             ) : (

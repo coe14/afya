@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Chip } from '../../components/ui/Chip';
+import { ChevronDownIcon, MapPinIcon, RefreshIcon } from '../../components/ui/icons';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import { useBanner } from '../../hooks/useBanner';
 import { updateBooking } from '../../lib/bookingApi';
@@ -10,6 +11,8 @@ import type { UserRole } from '../../types/auth';
 import type { Booking, BookingAction } from '../../types/booking';
 import { formatDuration, formatMoney, humanize } from '../../utils/format';
 import { ErrorCard, LoadingCard } from '../dashboard/CardState';
+
+const actionStyle = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#DCCFBC] bg-[#FAF7F2] px-4 text-sm font-semibold text-[#1F3A2B] transition-colors hover:border-[#BBA98E] hover:bg-[#F6F0E6]';
 
 function VisitDetails({ id, role }: { id: string; role: UserRole }) {
   const { state, reload } = useApiQuery<{ booking: Booking }>('/bookings/' + id);
@@ -37,7 +40,8 @@ function VisitDetails({ id, role }: { id: string; role: UserRole }) {
           <p>{[address.line1, address.line2, address.city, address.region, address.country].filter(Boolean).join(', ')}</p>
           {mapped && <>
             <p className="my-1 text-muted">{lat}, {lng}</p>
-            <a className={link} href={`https://www.google.com/maps?q=${lat},${lng}`} target="_blank" rel="noopener noreferrer">
+            <a className={actionStyle + ' mt-2'} href={`https://www.google.com/maps?q=${lat},${lng}`} target="_blank" rel="noopener noreferrer">
+              <MapPinIcon className="size-4 shrink-0" />
               Open in Google Maps
             </a>
           </>}
@@ -98,8 +102,9 @@ function Visit({ booking, role, refresh }: { booking: Booking; role: UserRole; r
         {status === 'pending' && start.getTime() <= Date.now() && <p>The requested start time has passed.</p>}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button className="py-2 font-semibold text-forest underline" aria-expanded={details} onClick={() => expand(!details)}>
+        <button className={actionStyle + ' group aria-expanded:bg-[#F6F0E6]'} aria-expanded={details} onClick={() => expand(!details)}>
           {details ? 'Hide details' : 'View details'}
+          <ChevronDownIcon className="size-4 motion-safe:transition-transform group-aria-expanded:rotate-180" />
         </button>
         {!action && actions.map(key => <Button key={key} variant={key === 'cancel' || key === 'reject' ? 'ghost' : 'primary'}
           onClick={() => choose(key)}>{labels[key]}</Button>)}
@@ -168,7 +173,9 @@ export function BookingsPanel({ role }: { role: UserRole }) {
         <h2 className="mr-auto text-2xl">Bookings</h2>
         {(['active', 'history'] as const).map(key => <Button key={key} aria-pressed={view === key}
           variant={view === key ? 'primary' : 'ghost'} onClick={() => { setPage(1); setView(key); }}>{humanize(key)}</Button>)}
-        <button className="p-2 text-sm font-semibold text-forest underline" onClick={() => refresh(version + 1)}>Refresh</button>
+        <button className={actionStyle} onClick={() => refresh(version + 1)}>
+          <RefreshIcon className="size-4" /> Refresh
+        </button>
       </div>
       <Visits key={[view, page, version].join('-')} role={role} view={view} page={page} change={setPage} />
     </section>
