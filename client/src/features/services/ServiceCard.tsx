@@ -1,4 +1,6 @@
-import { useRef, useState } from 'react';
+import { BookingDialog } from '../bookings/BookingDialog';
+import { useAuth } from '../../hooks/useAuth';
+import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Chip } from '../../components/ui/Chip';
 import { ImageWithFallback } from '../../components/ui/ImageWithFallback';
@@ -21,8 +23,8 @@ function CareIllustration() {
 }
 
 export function ServiceCard({ service, wide }: { service: Service; wide: boolean }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [review, setReview] = useState('');
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
   const price = formatMoney(service.basePrice.amount, service.basePrice.currency);
   const unit = service.pricingModel === 'hourly' ? 'per hour' : 'per visit';
   const duration = formatDuration(service.defaultDurationMinutes);
@@ -44,42 +46,10 @@ export function ServiceCard({ service, wide }: { service: Service; wide: boolean
         <div className="mt-auto flex w-full flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
           <p><strong className="block font-serif text-2xl text-forest">{price}</strong>
             <span className="text-sm text-muted">{unit}</span></p>
-          <Button onClick={() => dialog.current?.showModal()}>Book Service</Button>
+          {user?.role === 'patient' && <Button onClick={() => setOpen(true)}>Book Service</Button>}
         </div>
       </div>
-      <dialog ref={dialog} aria-labelledby={service._id} onClose={() => setReview('')}
-        className="m-auto w-[min(92vw,30rem)] rounded-2xl bg-paper p-7 text-ink backdrop:bg-forest/60">
-        <h2 id={service._id} className="text-2xl">{service.name}</h2>
-        <p className="my-3 text-muted wrap-anywhere">{service.description}</p>
-        <p className="font-semibold">{price} {unit} · {duration}</p>
-        {service.requiresPrescription && <p>Prescription required</p>}
-        <p className="my-5 rounded-xl bg-gold-tint p-3 text-sm text-gold-dark">
-          Preview only. Online booking is unavailable. No visit will be scheduled.
-        </p>
-        <form className="space-y-4" onSubmit={(event) => {
-          event.preventDefault();
-          const input = event.currentTarget.elements.namedItem('visit') as HTMLInputElement;
-          const date = new Date(input.value);
-          if (date.getTime() <= Date.now()) {
-            input.setCustomValidity('Choose a future date and time.');
-            input.reportValidity();
-            return;
-          }
-          setReview(date.toLocaleString());
-        }}>
-          <label className={review ? 'hidden' : 'block'}>Preferred visit time (local)
-            <input type="datetime-local" name="visit" required disabled={!!review}
-              onChange={(e) => e.target.setCustomValidity('')}
-              className="mt-2 block w-full min-w-0 rounded-lg border border-line p-3" />
-          </label>
-          <p role="status">{review && 'Preferred visit: ' + review}</p>
-          <div className="flex flex-wrap gap-3">
-            {review ? <Button key="edit" onClick={() => setReview('')}>Edit time</Button>
-              : <Button key="review" type="submit">Review visit</Button>}
-            <Button variant="ghost" onClick={() => dialog.current?.close()}>Close</Button>
-          </div>
-        </form>
-      </dialog>
+      {open && <BookingDialog service={service._id} close={() => setOpen(false)} />}
     </article>
   );
 }

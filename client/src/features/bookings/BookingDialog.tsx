@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Button } from '../../components/ui/Button';
+import { TextField } from '../../components/ui/TextField';
+import { useApiQuery } from '../../hooks/useApiQuery';
+import { requestVisit } from '../../lib/bookingApi';
+import { ApiRequestError } from '../../lib/apiError';
+import type { Offer } from '../../types/booking';
+import { formatDuration, formatMoney } from '../../utils/format';
+import { ErrorCard, LoadingCard } from '../dashboard/CardState';
+
+export function BookingDialog({ service, provider, close }: {
+  service?: string; provider?: string; close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const { state, reload } = useApiQuery<{ options: Offer[] }>('/bookings/options', { service, provider });
+  const [index, select] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [receipt, setReceipt] = useState('');
+  const [error, setError] = useState('');
+  const [lat, setLat] = useState('');
+  const [lng, setLng] = useState('');
+  const [locating, setLocating] = useState(false);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  const options = state.status === 'success' ? state.data.options : [];
+  const offer = options[index];
+
+  function locate() {
+    setError('');
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      setLat(String(coords.latitude));
+      setLng(String(coords.longitude));
+      setLocating(false);
+    }, () => {
+      setLocating(false);
+      setError('Location unavailable. Enter your visit coordinates manually.');
+    }, { timeout: 10000 });
+  }
+
+  return (
+    <dialog ref={ref} onClose={close} onCancel={e => { if (busy) e.preventDefault(); }}
+      aria-labelledby="visit-title" className="m-auto max-h-[92dvh] w-[min(94vw,36rem)] space-y-4 rounded-2xl bg-paper p-6 text-ink backdrop:bg-forest/60">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="visit-title" className="text-2xl">{receipt ? 'Visit requested' : 'Book a home visit'}</h2>
+        <Button disabled={busy} variant="ghost" onClick={() => ref.current?.close()}>Close</Button>
+      </div>
+      {state.status === 'loading' && <LoadingCard label="Finding bookable visits" />}
+      {state.status === 'error' && <ErrorCard title="Could not load offers" error={state.error} onRetry={reload} />}
+      {state.status === 'success' && !offer && <p>No eligible ETB offers are available for this selection.</p>}
+      {receipt && <div role="status" className="space-y-3 rounded-xl bg-green-tint p-5">
+        <p>Waiting for provider confirmation.</p><p className="text-sm wrap-anywhere">{receipt}</p>
+        <Link to="/dashboard" className="font-semibold underline">View bookings</Link>
+      </div>}
+      {offer && !receipt && <form onSubmit={async event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const text = (key: string) => String(data.get(key)).trim();
+        const start = new Date(text('date') + 'T' + text('time'));
+        if (!(start.getTime() > Date.now())) return setError('Choose a future date and time.');
+        setBusy(true);
+        setError('');
+        try {
+          const result = await requestVisit(offer, {
+            scheduledStart: start.toISOString(), patientNotes: text('notes'),
+            address: { line1: text('address'), city: text('city'), latitude: Number(lat), longitude: Number(lng) },
+          });
+          setReceipt(result.data.booking.bookingNumber);
+          ref.current?.scrollTo(0, 0);
+        } catch (cause) {
+          setError(cause instanceof ApiRequestError ? cause.message : 'Unable to request this visit.');
+        } finally { setBusy(false); }
+      }}>
+        <fieldset disabled={busy} className="min-w-0 space-y-4">
+          <p className="font-serif text-xl">{service ? offer.title : offer.name}</p>
+          <label className="block text-sm font-semibold">{service ? 'Provider' : 'Service'}
+            <select value={index} onChange={e => { select(Number(e.target.value)); setError(''); }}
+              className="mt-1 block w-full rounded-xl border border-line bg-paper p-3">
+              {options.map((o, i) => <option key={o.provider + o.service} value={i}>
+                {service ? [o.name, o.city].filter(Boolean).join(' · ') : o.title}
+              </option>)}
+            </select>
+          </label>
+          <div className="space-y-1 rounded-xl bg-forest p-4 text-sm text-cream">
+            <p className="text-lg font-semibold">{formatMoney(offer.total, 'ETB')} · {formatDuration(offer.duration)}</p>
+            <p>{offer.city} · {offer.radius} km service radius{offer.prescription && ' · Prescription required'}</p>
+            {offer.weekly.length > 0 && <details><summary>Hours ({offer.timezone})</summary>
+              {offer.weekly.map(day => <p key={day.dayOfWeek}>{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][day.dayOfWeek]} {day.slots.map(s => s.start + '–' + s.end).join(', ')}</p>)}
+            </details>}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField required type="date" name="date" label="Visit date" />
+            <TextField required type="time" name="time" label="Time (your local time)" />
+            <TextField required name="address" label="Street and house number" maxLength={250} />
+            <TextField required name="city" label="City, Ethiopia" maxLength={100} />
+          </div>
+          <p className="text-sm text-muted">Enter the visit coordinates to check coverage. Use your location only if you are at the visit address.</p>
+          {navigator.geolocation && <Button variant="ghost" disabled={locating} onClick={locate}>{locating ? 'Locating…' : 'Use my location'}</Button>}
+          <div className="grid grid-cols-2 gap-3">
+            <TextField required type="number" step="any" min={-90} max={90} label="Latitude" value={lat} onChange={e => setLat(e.target.value)} />
+            <TextField required type="number" step="any" min={-180} max={180} label="Longitude" value={lng} onChange={e => setLng(e.target.value)} />
+          </div>
+          <label className="block text-sm font-semibold">Notes for the provider (optional)
+            <textarea name="notes" rows={3} maxLength={2000} className="mt-1 block w-full rounded-xl border border-line p-3 font-normal" />
+          </label>
+          {error && <p role="alert" className="text-burgundy">{error}</p>}
+          <Button className="w-full" disabled={locating} type="submit">{busy ? 'Sending…' : 'Request visit'}</Button>
+        </fieldset>
+      </form>}
+    </dialog>
+  );
+}

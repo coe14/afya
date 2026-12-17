@@ -1,3 +1,4 @@
+import { Offerings } from '../bookings/Offerings';
 import { TextField } from '../../components/ui/TextField';
 import { api } from '../../lib/apiClient';
 import { ApiRequestError } from '../../lib/apiError';
@@ -62,6 +63,7 @@ export function ProviderProfileForm({ verification }: { verification: Verificati
   }
 
   return (
+    <>
     <Editor title="Professional details" create={!profile} save={save}>
       {profile ? (
         <div className="space-y-1 rounded-xl bg-cream p-4 text-sm wrap-anywhere">
@@ -83,5 +85,7 @@ export function ProviderProfileForm({ verification }: { verification: Verificati
         Accept bookings when verified
       </label>}
     </Editor>
+    {profile && <Offerings profile={profile} reload={reload} />}
+    </>
   );
 }

@@ -5,26 +5,10 @@ import { ErrorCard, LoadingCard } from '../features/dashboard/CardState';
 import { ServiceCard } from '../features/services/ServiceCard';
 import { emptyFilters, filterServices, ServiceFilters } from '../features/services/ServiceFilters';
 import type { QueryState } from '../hooks/useApiQuery';
-import { api } from '../lib/apiClient';
+import { loadCatalog } from '../lib/loadCatalog';
 import type { Service } from '../types/service';
 
 const PAGE_SIZE = 6;
-
-// The API paginates by category but has no text search. Search the complete catalog.
-async function loadCatalog(signal: AbortSignal) {
-  const services: Service[] = [];
-  let page = 1;
-  let pages = 1;
-  do {
-    const result = await api.get<{ services: Service[] }>('/services', {
-      auth: false, signal, query: { page, limit: 100 },
-    });
-    services.push(...result.data.services);
-    pages = result.meta?.totalPages ?? 1;
-    page++;
-  } while (page <= pages);
-  return services;
-}
 
 export function ServicesPage() {
   const [catalog, setCatalog] = useState<QueryState<Service[]>>({ status: 'loading' });
