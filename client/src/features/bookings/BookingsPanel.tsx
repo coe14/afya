@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Chip } from '../../components/ui/Chip';
-import { ChevronDownIcon, MapPinIcon, RefreshIcon } from '../../components/ui/icons';
+import { ChevronDownIcon, MapPinIcon } from '../../components/ui/icons';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import { useBanner } from '../../hooks/useBanner';
 import { updateBooking } from '../../lib/bookingApi';
@@ -171,18 +171,14 @@ function Visits({ role, page, view, change }: {
 export function BookingsPanel({ role }: { role: UserRole }) {
   const [view, setView] = useState<View>('active');
   const [page, setPage] = useState(1);
-  const [version, refresh] = useState(0);
   return (
     <section id="bookings" className="mb-8 space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="mr-auto text-2xl">Bookings</h2>
+        <h2 className="mr-auto basis-full text-2xl sm:basis-auto">Bookings</h2>
         {(['active', 'history'] as const).map(key => <Button key={key} aria-pressed={view === key}
           variant={view === key ? 'primary' : 'ghost'} onClick={() => { setPage(1); setView(key); }}>{humanize(key)}</Button>)}
-        <button className={actionStyle} onClick={() => refresh(version + 1)}>
-          <RefreshIcon className="size-4" /> Refresh
-        </button>
       </div>
-      <Visits key={[view, page, version].join('-')} role={role} view={view} page={page} change={setPage} />
+      <Visits key={view + '-' + page} role={role} view={view} page={page} change={setPage} />
     </section>
   );
 }

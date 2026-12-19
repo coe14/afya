@@ -1,5 +1,5 @@
 import { BookingsPanel } from '../features/bookings/BookingsPanel';
-import { ChevronDownIcon, SearchIcon } from '../components/ui/icons';
+import { ChevronDownIcon } from '../components/ui/icons';
 import { useOutletContext } from "react-router-dom";
 import { useApiQuery } from "../hooks/useApiQuery";
 import type { Service } from "../types/service";
@@ -48,9 +48,9 @@ export function DashboardPage() {
         </p>
       </header>
 
-      <nav aria-label="Quick actions" className="mb-8 grid auto-rows-fr gap-4 sm:grid-cols-2">
+      <nav aria-label="Quick actions" className="mb-8 grid grid-cols-1 auto-rows-fr gap-4 sm:grid-cols-2">
         <a href="#services" onClick={() => setQuery("")}
-          className={summary + " border-[#1F3A2B] bg-[#1F3A2B] text-[#FAF7F2] hover:bg-[#294B38]"}>
+          className={summary + " only:col-span-full border-[#1F3A2B] bg-[#1F3A2B] text-[#FAF7F2] hover:bg-[#294B38]"}>
           <span>
             <strong className="block font-serif text-2xl leading-tight">
               {count ?? "—"} available {count === 1 ? "service" : "services"}
@@ -59,16 +59,7 @@ export function DashboardPage() {
           </span>
           <ChevronDownIcon className={indicator} />
         </a>
-        {user.role === "patient" ? (
-          <button className={lightSummary}
-            onClick={() => document.querySelector<HTMLInputElement>('input[type="search"]')?.focus()}>
-            <span>
-              <strong className="block font-serif text-2xl leading-tight">{user.isEmailVerified ? "Email verified" : "Email unverified"}</strong>
-              <span className="mt-2 block text-sm font-medium text-[#1F3A2B]">Search service highlights</span>
-            </span>
-            <SearchIcon className={indicator} />
-          </button>
-        ) : (
+        {user.role !== "patient" && (
           <a href="#verification" onClick={() => setQuery("")}
             className={lightSummary}>
             <span>
