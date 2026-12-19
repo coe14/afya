@@ -1,5 +1,40 @@
 @import "tailwindcss";
 
+.afya-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #faf7f2, #f6f0e6);
+  color: #1f3a2b;
+  animation: afya-reveal 1.8s ease-in-out forwards;
+}
+
+.afya-ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #1f3a2b20;
+  border-top-color: #1f3a2b;
+  border-right-color: var(--color-gold);
+  border-radius: 50%;
+  animation: afya-turn 1.8s ease-in-out forwards;
+}
+
+@keyframes afya-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes afya-reveal {
+  0%, 78% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .afya-intro { display: none; }
+  .afya-intro, .afya-ring { animation: none; }
+}
+
 /* Design tokens from the approved AfyaHome Care design. They become utilities:
    bg-forest, text-cream, border-line, font-serif, and so on. */
 @theme {
