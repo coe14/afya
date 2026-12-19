@@ -1,27 +1,12 @@
 import { useEffect, useState } from 'react';
 
-const sessionKey = 'afya:intro-seen';
-
-function shouldShow() {
-  try {
-    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
-      sessionStorage.getItem(sessionKey) === null;
-  } catch {
-    // Skip the intro if browser privacy settings prevent session tracking.
-    return false;
-  }
-}
-
 export function SplashScreen() {
-  const [visible, setVisible] = useState(shouldShow);
+  const [visible, setVisible] = useState(
+    () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
 
   useEffect(() => {
     if (!visible) return;
-    try {
-      sessionStorage.setItem(sessionKey, '1');
-    } catch {
-      // Storage may be readable but full.
-    }
     // Remove the overlay even if the browser cancels the animation.
     const timer = window.setTimeout(() => setVisible(false), 1900);
     return () => window.clearTimeout(timer);
