@@ -31,8 +31,6 @@ export function DashboardPage() {
   const services = useApiQuery<{ services: Service[] }>("/services", {
     limit: user?.role === "patient" ? 2 : 1,
   });
-  const { state } = services;
-  const count = state.status === "success" ? state.meta?.total ?? state.data.services.length : null;
 
   if (!user) return null;
 
@@ -48,32 +46,20 @@ export function DashboardPage() {
         </p>
       </header>
 
-      <nav aria-label="Quick actions" className="mb-8 grid grid-cols-1 auto-rows-fr gap-4 sm:grid-cols-2">
-        <a href="#services" onClick={() => setQuery("")}
-          className={summary + " only:col-span-full border-[#1F3A2B] bg-[#1F3A2B] text-[#FAF7F2] hover:bg-[#294B38]"}>
+      {user.role !== "patient" && (
+        <a href="#verification" onClick={() => setQuery("")}
+          className={lightSummary + " mb-8"}>
           <span>
             <strong className="block font-serif text-2xl leading-tight">
-              {count ?? "—"} available {count === 1 ? "service" : "services"}
+              {user.role === "provider" && verification.profile.state.status === "success" &&
+                verification.profile.state.data.provider.verification.status === "approved"
+                ? "Profile approved" : verification.message.replace(/\.$/, "")}
             </strong>
-            <span className="mt-2 block text-sm font-medium text-[#F6F0E6]">View service highlights</span>
+            <span className="mt-2 block text-sm font-medium text-[#1F3A2B]">View verification details</span>
           </span>
           <ChevronDownIcon className={indicator} />
         </a>
-        {user.role !== "patient" && (
-          <a href="#verification" onClick={() => setQuery("")}
-            className={lightSummary}>
-            <span>
-              <strong className="block font-serif text-2xl leading-tight">
-                {user.role === "provider" && verification.profile.state.status === "success" &&
-                  verification.profile.state.data.provider.verification.status === "approved"
-                  ? "Profile approved" : verification.message.replace(/\.$/, "")}
-              </strong>
-              <span className="mt-2 block text-sm font-medium text-[#1F3A2B]">View verification details</span>
-            </span>
-            <ChevronDownIcon className={indicator} />
-          </a>
-        )}
-      </nav>
+      )}
       <BookingsPanel role={user.role} />
       <div id="services" className="grid grid-cols-1 scroll-mt-6 gap-6 wrap-anywhere lg:grid-cols-2" aria-live="polite">
         <ServiceHighlights result={services} query={query} />
