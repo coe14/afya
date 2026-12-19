@@ -58,12 +58,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await authApi.logout();
     } catch {
-      // Even if the server is unreachable, the user must be able to sign out here.
+      showBanner({ variant: 'error', title: 'Sign out failed', message: 'Your session may still be active. Check your connection and retry.' });
+      return;
     }
     setAccessToken(null);
     setUser(null);
     setStatus('anonymous');
-  }, []);
+  }, [showBanner]);
 
   const syncUser = useCallback((updated: User) => {
     setUser((current) => current?._id === updated._id ? updated : current);

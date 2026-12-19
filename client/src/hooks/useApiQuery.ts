@@ -41,5 +41,10 @@ export function useApiQuery<T>(path: string | null, query?: RequestOptions['quer
     setAttempt((count) => count + 1);
   }, []);
 
-  return { state, reload };
+  // Update a saved form without unmounting sibling forms and losing their drafts.
+  function replaceData(data: T) {
+    setState({ status: 'success', data });
+  }
+
+  return { state, reload, replaceData };
 }

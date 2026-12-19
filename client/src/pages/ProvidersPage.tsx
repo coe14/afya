@@ -1,10 +1,12 @@
+import { useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { ErrorCard, LoadingCard } from '../features/dashboard/CardState';
 import { ProviderCard } from '../features/providers/ProviderCard';
 import { ProviderDetails } from '../features/providers/ProviderDetails';
-import { defaults, ProviderFilters } from '../features/providers/ProviderFilters';
+import { defaults } from '../features/providers/filters';
+import { ProviderFilters } from '../features/providers/ProviderFilters';
 import type { QueryState } from '../hooks/useApiQuery';
 import { useAuth } from '../hooks/useAuth';
 import { api } from '../lib/apiClient';
@@ -15,7 +17,9 @@ type Directory = { providers: DirectoryProvider[]; specialties: string[] };
 export function ProvidersPage() {
   const { user } = useAuth();
   const admin = user?.role === 'admin';
-  const [query, setQuery] = useState({ ...defaults, page: 1 });
+  const [params] = useSearchParams();
+  const search = (params.get('city') ?? '').slice(0, 100);
+  const [query, setQuery] = useState({ ...defaults, search, page: 1 });
   const [state, setState] = useState<QueryState<Directory>>({ status: 'loading' });
   const [specialties, setSpecialties] = useState<string[]>([]);
   const [selected, setSelected] = useState<DirectoryProvider | null>(null);
@@ -49,7 +53,7 @@ export function ProvidersPage() {
           ? 'Browse provider profiles by specialty and verification status.'
           : 'Find verified professionals accepting home visits in your area.'}</p>
       </header>
-      <ProviderFilters admin={admin} specialties={specialties}
+      <ProviderFilters initialSearch={search} admin={admin} specialties={specialties}
         onApply={(filters) => load({ ...filters, page: 1 })} />
       {state.status === 'loading' && <LoadingCard label="Loading providers" />}
       {state.status === 'error' && <ErrorCard title="Could not load providers" error={state.error} onRetry={() => load(query)} />}

@@ -12,7 +12,7 @@ export interface AuthContextValue {
   login(input: LoginInput): Promise<void>;
   /** Creates a patient or provider account, then signs the user in. */
   register(input: RegisterInput): Promise<void>;
-  /** Always signs out locally, even if the server cannot be reached. */
+  /** Reports a failed logout so the user can retry. */
   logout(): Promise<void>;
 }
 

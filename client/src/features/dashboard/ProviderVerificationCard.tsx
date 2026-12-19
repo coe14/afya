@@ -84,7 +84,7 @@ export function ProviderVerificationCard({ profile, query }: { profile: Verifica
     if (state.error instanceof ApiRequestError && state.error.status === 404) {
       return (
         <Card>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h2 className="font-sans text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Provider verification</h2>
             <Chip className="ml-auto">Not started</Chip>
           </div>

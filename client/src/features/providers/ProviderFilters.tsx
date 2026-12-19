@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { humanize } from '../../utils/format';
 
-export const defaults = { search: '', specialty: '', status: '' };
-export type Filters = typeof defaults;
+import { defaults, type Filters } from './filters';
 
-export function ProviderFilters({ admin, specialties, onApply }: {
+export function ProviderFilters({ initialSearch, admin, specialties, onApply }: {
+  initialSearch: string;
   admin: boolean;
   specialties: string[];
   onApply: (filters: Filters) => void;
 }) {
-  const [filters, setFilters] = useState(defaults);
+  const [filters, setFilters] = useState({ ...defaults, search: initialSearch });
   const field = 'h-11 min-w-0 rounded-xl border border-line bg-paper px-3';
   function apply(next: Filters) {
     setFilters(next);

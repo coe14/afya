@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -47,7 +47,7 @@ function VisitDetails({ id, role }: { id: string; role: UserRole }) {
           </>}
         </section>}
       </div>
-      {role !== 'admin' && <section className="rounded-xl border border-line bg-paper p-4">
+      {role !== 'admin' && address && <section className="rounded-xl border border-line bg-paper p-4">
         <h4 className={heading}>Notes for the provider</h4>
         <p className="whitespace-pre-wrap leading-relaxed">{patientNotes?.trim() || 'No notes provided.'}</p>
       </section>}
@@ -75,22 +75,27 @@ function Visit({ booking, role, refresh }: { booking: Booking; role: UserRole; r
   const { status, patient, provider, serviceSnapshot, pricing } = booking;
   const start = new Date(booking.scheduledStart);
   const end = new Date(booking.scheduledEnd);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const expired = status === 'pending' && start.getTime() <= now;
   const actions: BookingAction[] = [];
-  if (role === 'provider' && status === 'pending') {
-    if (start.getTime() > Date.now()) actions.push('accept');
-    actions.push('reject');
+  if (role === 'provider' && status === 'pending' && !expired) {
+    actions.push('accept', 'reject');
   }
-  if (role === 'provider' && ['confirmed', 'in_progress'].includes(status) && end.getTime() <= Date.now()) {
+  if (role === 'provider' && ['confirmed', 'in_progress'].includes(status) && end.getTime() <= now) {
     actions.push('complete');
   }
-  if (status === 'confirmed' || (status === 'pending' && role !== 'provider')) actions.push('cancel');
+  if (status === 'confirmed' || (status === 'pending' && !expired && role !== 'provider')) actions.push('cancel');
 
   return (
     <Card className="space-y-4 wrap-anywhere">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xl">{serviceSnapshot.name}</h3>
         <Chip tone={status === 'pending' ? 'gold' : ['rejected', 'cancelled', 'no_show'].includes(status) ? 'burgundy' : 'green'}>
-          {humanize(status)}
+          {expired ? 'Expired' : humanize(status)}
         </Chip>
       </div>
       <p className="font-semibold text-forest">
@@ -99,7 +104,7 @@ function Visit({ booking, role, refresh }: { booking: Booking; role: UserRole; r
       <div className="text-sm text-muted">
         {role !== 'patient' && patient && <p>Patient · {patient.firstName} {patient.lastName}</p>}
         {role !== 'provider' && provider?.user && <p>Provider · {provider.user.firstName} {provider.user.lastName}</p>}
-        {status === 'pending' && start.getTime() <= Date.now() && <p>The requested start time has passed.</p>}
+        {expired && <p>The requested start time has passed.</p>}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <button className={actionStyle + ' group aria-expanded:bg-[#F6F0E6]'} aria-expanded={details} onClick={() => expand(!details)}>
@@ -109,8 +114,8 @@ function Visit({ booking, role, refresh }: { booking: Booking; role: UserRole; r
         {!action && actions.map(key => <Button key={key} variant={key === 'cancel' || key === 'reject' ? 'ghost' : 'primary'}
           onClick={() => choose(key)}>{labels[key]}</Button>)}
       </div>
-      {details && <VisitDetails id={booking._id} role={role} />}
-      {action && <form className="space-y-3 rounded-xl bg-gold-tint p-4" onSubmit={async e => {
+      {details && <VisitDetails key={String(expired)} id={booking._id} role={role} />}
+      {action && actions.includes(action) && <form className="space-y-3 rounded-xl bg-gold-tint p-4" onSubmit={async e => {
         e.preventDefault();
         const reason = new FormData(e.currentTarget).get('reason');
         setBusy(true);

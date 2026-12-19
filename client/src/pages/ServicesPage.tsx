@@ -1,9 +1,12 @@
+import { paths } from '../routes/paths';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { ErrorCard, LoadingCard } from '../features/dashboard/CardState';
 import { ServiceCard } from '../features/services/ServiceCard';
-import { emptyFilters, filterServices, ServiceFilters } from '../features/services/ServiceFilters';
+import { emptyFilters, filterServices } from '../features/services/filters';
+import { ServiceFilters } from '../features/services/ServiceFilters';
 import type { QueryState } from '../hooks/useApiQuery';
 import { loadCatalog } from '../lib/loadCatalog';
 import type { Service } from '../types/service';
@@ -13,7 +16,9 @@ const PAGE_SIZE = 6;
 export function ServicesPage() {
   const [catalog, setCatalog] = useState<QueryState<Service[]>>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
-  const [filters, setFilters] = useState(emptyFilters);
+  const [params] = useSearchParams();
+  const location = params.get('location')?.trim();
+  const [filters, setFilters] = useState({ ...emptyFilters, search: params.get('service') ?? '' });
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -42,6 +47,7 @@ export function ServicesPage() {
       {catalog.status === 'error' && <ErrorCard title="Could not load services" error={catalog.error}
         onRetry={() => { setCatalog({ status: 'loading' }); setAttempt(attempt + 1); }} />}
       {catalog.status === 'success' && <>
+        {location && <p className="text-sm text-muted wrap-anywhere">Services are listed for all areas. <Link className="underline" to={paths.providers + '?city=' + encodeURIComponent(location)}>Search providers in {location}</Link></p>}
         <ServiceFilters categories={categories} value={filters}
           onChange={(next) => { setFilters(next); setPage(1); }} />
         <p role="status" className="text-sm font-medium text-muted">

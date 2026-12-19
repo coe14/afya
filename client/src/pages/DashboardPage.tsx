@@ -84,7 +84,7 @@ export function DashboardPage() {
         )}
       </nav>
       <BookingsPanel role={user.role} />
-      <div id="services" className="grid scroll-mt-6 gap-6 lg:grid-cols-2" aria-live="polite">
+      <div id="services" className="grid grid-cols-1 scroll-mt-6 gap-6 wrap-anywhere lg:grid-cols-2" aria-live="polite">
         <ServiceHighlights result={services} query={query} />
         {user.role !== "patient" && (
           <div id="verification" className="scroll-mt-6">

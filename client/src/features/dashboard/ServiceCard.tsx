@@ -23,7 +23,7 @@ export function ServiceCard({ service }: { service: Service }) {
       <h2 className="mt-5 text-[28px] leading-tight">{service.name}</h2>
       <p className="mt-2.5 line-clamp-3 text-[15px] leading-[1.65] text-muted">{service.description}</p>
 
-      <div className="mt-6 flex items-baseline gap-2.5 border-y border-line py-5">
+      <div className="mt-6 flex flex-wrap items-baseline gap-2.5 border-y border-line py-5">
         <span className="font-serif text-[34px] font-semibold">{formatMoney(service.basePrice.amount, service.basePrice.currency)}</span>
         <span className="text-[15px] text-muted">{unit}</span>
       </div>

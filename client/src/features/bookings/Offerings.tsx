@@ -6,7 +6,8 @@ import type { ProviderProfile } from '../../types/provider';
 import type { Service } from '../../types/service';
 import { Editor } from '../profile/ProfileForm';
 
-export function Offerings({ profile, reload }: { profile: ProviderProfile; reload: () => void }) {
+export function Offerings({ profile, onSaved }: { profile: ProviderProfile; onSaved: (ids: string[]) => void }) {
+  const selected = new Set(profile.services?.filter(o => o.isActive).map(o => o.service?._id));
   const [items, setItems] = useState<Service[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
@@ -23,13 +24,14 @@ export function Offerings({ profile, reload }: { profile: ProviderProfile; reloa
   if (!eligible.length) return <p>No services available for your profession.</p>;
   return (
     <Editor title="Services offered" save={async data => {
-      await api.put('/bookings/offerings', { serviceIds: data.getAll('service') });
-      reload();
+      const serviceIds = data.getAll('service').map(String);
+      await api.put('/bookings/offerings', { serviceIds });
+      onSaved(serviceIds);
     }}>
       <p className="text-sm text-muted">Choose up to 30 services patients can request. Only eligible ETB offers appear in booking.</p>
       {eligible.map(s => <label key={s._id} className="flex items-center gap-3">
         <input type="checkbox" name="service" value={s._id}
-          defaultChecked={profile.services?.some(o => o.isActive && o.service?._id === s._id)} />
+          defaultChecked={selected.has(s._id)} />
         {s.name}
       </label>)}
     </Editor>

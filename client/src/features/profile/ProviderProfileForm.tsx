@@ -1,3 +1,4 @@
+import type { ProviderProfile } from '../../types/provider';
 import { Offerings } from '../bookings/Offerings';
 import { TextField } from '../../components/ui/TextField';
 import { api } from '../../lib/apiClient';
@@ -48,7 +49,8 @@ export function ProviderProfileForm({ verification }: { verification: Verificati
       specialties: [...new Set(text('specialties').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean))],
     };
     if (profile) {
-      await api.patch('/providers/me', { ...details, isAcceptingBookings: data.has('accepting') });
+      const result = await api.patch<{ provider: ProviderProfile }>('/providers/me', { ...details, isAcceptingBookings: data.has('accepting') });
+      verification.profile.replaceData(result.data);
     } else {
       await api.post('/providers/me', {
         ...details, profession: text('profession'),
@@ -58,8 +60,8 @@ export function ProviderProfileForm({ verification }: { verification: Verificati
           location: { latitude: Number(text('latitude')), longitude: Number(text('longitude')) },
         },
       });
+      reload();
     }
-    reload();
   }
 
   return (
@@ -85,7 +87,9 @@ export function ProviderProfileForm({ verification }: { verification: Verificati
         Accept bookings when verified
       </label>}
     </Editor>
-    {profile && <Offerings profile={profile} reload={reload} />}
+    {profile && <Offerings profile={profile} onSaved={ids => verification.profile.replaceData({
+      provider: { ...profile, services: ids.map(_id => ({ service: { _id }, isActive: true })) },
+    })} />}
     </>
   );
 }

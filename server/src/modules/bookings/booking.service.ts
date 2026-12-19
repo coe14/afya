@@ -52,10 +52,17 @@ export async function saveOfferings(actor: Actor, ids: string[]) {
   await provider.save();
 }
 
+function currentVisits(now: Date) {
+  return [
+    { status: { $in: active.filter(status => status !== 'pending') } },
+    { status: 'pending' as const, scheduledStart: { $gt: now } },
+  ];
+}
+
 export function overlap(input: RequestInput, patient: string, end: Date) {
   return {
     $or: [{ provider: input.provider }, { patient }],
-    status: { $in: active }, scheduledStart: { $lt: end }, scheduledEnd: { $gt: input.scheduledStart },
+    $and: [{ $or: currentVisits(new Date()) }], scheduledStart: { $lt: end }, scheduledEnd: { $gt: input.scheduledStart },
   };
 }
 
@@ -116,7 +123,8 @@ const names = [
 export async function list(actor: Actor, query: { page: number; limit: number; view: string }) {
   const { page, limit } = query;
   const upcoming = query.view === 'active';
-  const filter = { ...await scope(actor), status: upcoming ? { $in: active } : { $nin: active } };
+  const current = currentVisits(new Date());
+  const filter = { ...await scope(actor), ...(upcoming ? { $or: current } : { $nor: current }) };
   const bookings = await Booking.find(filter).select(fields).populate(names)
     .sort({ scheduledStart: upcoming ? 1 : -1, _id: 1 }).skip((page - 1) * limit).limit(limit);
   return { data: { bookings }, meta: buildPaginationMeta(page, limit, await Booking.countDocuments(filter)) };
@@ -127,7 +135,13 @@ export async function getOne(actor: Actor, id: string) {
     .select(fields + (actor.role === 'admin' ? '' : ' address +patientNotes'));
   if (!result) throw ApiError.notFound('Booking not found.');
   // Only fetch contact fields after the ownership check, and never on list queries.
-  const contact = actor.role === 'admin' || (actor.role === 'provider' && active.includes(result.status));
+  const current = active.includes(result.status) &&
+    (result.status !== 'pending' || result.scheduledStart > new Date());
+  const contact = actor.role === 'admin' || (actor.role === 'provider' && current);
+  if (actor.role === 'provider' && !current) {
+    result.set('address', undefined);
+    result.set('patientNotes', undefined);
+  }
   return result.populate(contact ? [
     { path: 'patient', select: 'firstName lastName email phone' },
     names[1],
@@ -140,7 +154,7 @@ export async function change(actor: Actor, id: string, decision: Decision) {
   const reason = decision.reason;
   const booking = await Booking.findOneAndUpdate({
     ...await scope(actor), _id: id, status: { $in: from },
-    ...(to === 'confirmed' && { scheduledStart: { $gt: now } }),
+    $or: currentVisits(now),
     ...(to === 'completed' && { scheduledEnd: { $lte: now } }),
   }, {
     $set: { status: to, ...(to === 'completed' && { completedAt: now }),

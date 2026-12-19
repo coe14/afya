@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { BannerStack } from '../components/ui/BannerStack';
 import { BrandLogo } from '../components/ui/BrandLogo';
@@ -38,23 +38,6 @@ const ROLE_OPTIONS: Array<{
   },
 ];
 
-const PROVIDER_SPECIALIZATIONS = [
-  { value: 'nurse', label: 'Registered Nurse' },
-  { value: 'doctor', label: 'Physician / Doctor' },
-  { value: 'physiotherapist', label: 'Physiotherapist' },
-  { value: 'caregiver', label: 'Elderly & Home Caregiver' },
-  { value: 'midwife', label: 'Midwife' },
-  { value: 'lab_technician', label: 'Lab Technician' },
-  { value: 'other', label: 'Other Licensed Specialist' },
-] as const;
-
-const PROVIDER_EXPERIENCE_LEVELS = [
-  { value: '0-1', label: 'Less than 1 year' },
-  { value: '1-2', label: '1–2 years' },
-  { value: '3-5', label: '3–5 years' },
-  { value: '5+', label: '5+ years' },
-] as const;
-
 const ROLE_CONTEXT_POINTS = {
   patient: [
     {
@@ -76,12 +59,12 @@ const ROLE_CONTEXT_POINTS = {
   provider: [
     {
       title: 'Streamlined credential review',
-      description: 'Share your clinical specialty and license number now, then upload documents in your dashboard.',
+      description: 'Enter your specialty and license details in Profile after sign-up.',
       Icon: AdminIcon,
     },
     {
       title: 'Flexible home-visit schedule',
-      description: 'Set your own weekly availability, service radius, and visit preferences.',
+      description: 'Set your service radius and choose which visits to offer.',
       Icon: ClockIcon,
     },
     {
@@ -93,16 +76,11 @@ const ROLE_CONTEXT_POINTS = {
 } as const;
 
 function validateForm(values: {
-  role: RegisterableRole;
   firstName: string;
   lastName: string;
   email: string;
   phone: string;
   password: string;
-  specialization: string;
-  licenseNumber: string;
-  experience: string;
-  location: string;
 }): Record<string, string> {
   const errors: Record<string, string> = {};
 
@@ -130,30 +108,6 @@ function validateForm(values: {
     errors.phone = 'Use international format, e.g. +251911234567';
   }
 
-  if (values.role === 'provider') {
-    if (!values.specialization.trim()) {
-      errors.specialization = 'Please select your clinical role or specialization';
-    }
-
-    const trimmedLicense = values.licenseNumber.trim();
-    if (!trimmedLicense) {
-      errors.licenseNumber = 'License or credential number is required';
-    } else if (trimmedLicense.length > 60) {
-      errors.licenseNumber = 'Maximum 60 characters';
-    }
-
-    if (!values.experience.trim()) {
-      errors.experience = 'Please select your years of experience';
-    }
-
-    const trimmedLocation = values.location.trim();
-    if (!trimmedLocation) {
-      errors.location = 'Service location or area is required';
-    } else if (trimmedLocation.length > 100) {
-      errors.location = 'Maximum 100 characters';
-    }
-  }
-
   if (values.password.length < 8) {
     errors.password = 'Password must be at least 8 characters';
   } else if (new TextEncoder().encode(values.password).length > 72) {
@@ -171,11 +125,6 @@ export function RegisterPage() {
   const { user, status, register } = useAuth();
   const { showBanner, showError, clearBanners } = useBanner();
   const [searchParams] = useSearchParams();
-  const specializationId = useId();
-  const specializationErrorId = `${specializationId}-error`;
-  const experienceId = useId();
-  const experienceErrorId = `${experienceId}-error`;
-
   const initialRole: RegisterableRole = searchParams.get('role') === 'provider' ? 'provider' : 'patient';
   const searchedService = searchParams.get('service')?.trim() ?? '';
   const searchedLocation = searchParams.get('location')?.trim() ?? '';
@@ -185,26 +134,16 @@ export function RegisterPage() {
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [specialization, setSpecialization] = useState('nurse');
-  const [licenseNumber, setLicenseNumber] = useState('');
-  const [experience, setExperience] = useState('');
-  const [location, setLocation] = useState(searchedLocation);
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
   if (status === 'loading') return <FullScreenLoader />;
-  if (user) return <Navigate to={paths.dashboard} replace />;
-
-  function handleRoleChange(nextRole: RegisterableRole) {
-    setRole(nextRole);
-    if (nextRole === 'patient') {
-      setFieldErrors((prev) => {
-        if (!prev.specialization && !prev.licenseNumber && !prev.experience && !prev.location) return prev;
-        const { specialization: _s, licenseNumber: _l, experience: _e, location: _loc, ...rest } = prev;
-        return rest;
-      });
-    }
+  if (user) {
+    const destination = user.role === 'patient' && (searchedService || searchedLocation)
+      ? paths.services + '?' + new URLSearchParams({ service: searchedService, location: searchedLocation })
+      : paths.dashboard;
+    return <Navigate to={destination} replace />;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -212,16 +151,11 @@ export function RegisterPage() {
     clearBanners();
 
     const localErrors = validateForm({
-      role,
       firstName,
       lastName,
       email,
       phone,
       password,
-      specialization,
-      licenseNumber,
-      experience,
-      location,
     });
     if (Object.keys(localErrors).length > 0) {
       setFieldErrors(localErrors);
@@ -240,14 +174,6 @@ export function RegisterPage() {
         email: email.trim(),
         password,
         ...(trimmedPhone ? { phone: trimmedPhone } : {}),
-        ...(role === 'provider'
-          ? {
-              specialization: specialization.trim(),
-              licenseNumber: licenseNumber.trim(),
-              experience: experience.trim(),
-              location: location.trim(),
-            }
-          : {}),
       });
 
       showBanner({
@@ -255,7 +181,7 @@ export function RegisterPage() {
         title: 'Account created',
         message:
           role === 'provider'
-            ? 'Welcome to AfyaHome Care. Complete your verification profile from the dashboard.'
+            ? 'Welcome to AfyaHome Care. Complete your verification details in Profile.'
             : 'Welcome to AfyaHome Care. Your account is ready.',
       });
     } catch (error) {
@@ -364,7 +290,7 @@ export function RegisterPage() {
                           key={option.value}
                           type="button"
                           aria-pressed={selected}
-                          onClick={() => handleRoleChange(option.value)}
+                          onClick={() => setRole(option.value)}
                           className={cn(
                             'rounded-xl border p-3.5 text-left transition-colors',
                             selected
@@ -425,95 +351,7 @@ export function RegisterPage() {
                   )}
                 </div>
 
-                {role === 'provider' && (
-                  <div className="rounded-xl border border-green-line bg-green-tint/35 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.07em] text-green-ink">
-                      Clinical credentials
-                    </p>
-                    <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <label htmlFor={specializationId} className="mb-1.5 block text-sm font-semibold text-ink">
-                          Specialization / role
-                        </label>
-                        <select
-                          id={specializationId}
-                          name="specialization"
-                          value={specialization}
-                          aria-invalid={fieldErrors.specialization ? true : undefined}
-                          aria-describedby={fieldErrors.specialization ? specializationErrorId : undefined}
-                          onChange={(event) => setSpecialization(event.target.value)}
-                          className={cn(
-                            'h-11 w-full rounded-xl border bg-paper px-3.5 text-[15px] text-ink',
-                            fieldErrors.specialization ? 'border-burgundy' : 'border-line',
-                          )}
-                        >
-                          {PROVIDER_SPECIALIZATIONS.map((item) => (
-                            <option key={item.value} value={item.value}>
-                              {item.label}
-                            </option>
-                          ))}
-                        </select>
-                        {fieldErrors.specialization && (
-                          <p id={specializationErrorId} className="mt-1.5 text-sm text-burgundy">
-                            {fieldErrors.specialization}
-                          </p>
-                        )}
-                      </div>
-
-                      <TextField
-                        label="License / credential number"
-                        name="licenseNumber"
-                        placeholder="e.g. MOH-RN-20481"
-                        value={licenseNumber}
-                        onChange={(event) => setLicenseNumber(event.target.value)}
-                        error={fieldErrors.licenseNumber}
-                      />
-
-                      <div>
-                        <label htmlFor={experienceId} className="mb-1.5 block text-sm font-semibold text-ink">
-                          Years of experience
-                        </label>
-                        <select
-                          id={experienceId}
-                          name="experience"
-                          value={experience}
-                          aria-invalid={fieldErrors.experience ? true : undefined}
-                          aria-describedby={fieldErrors.experience ? experienceErrorId : undefined}
-                          onChange={(event) => setExperience(event.target.value)}
-                          className={cn(
-                            'h-11 w-full rounded-xl border bg-paper px-3.5 text-[15px] text-ink',
-                            fieldErrors.experience ? 'border-burgundy' : 'border-line',
-                          )}
-                        >
-                          <option value="">Select experience</option>
-                          {PROVIDER_EXPERIENCE_LEVELS.map((item) => (
-                            <option key={item.value} value={item.value}>
-                              {item.label}
-                            </option>
-                          ))}
-                        </select>
-                        {fieldErrors.experience && (
-                          <p id={experienceErrorId} className="mt-1.5 text-sm text-burgundy">
-                            {fieldErrors.experience}
-                          </p>
-                        )}
-                      </div>
-
-                      <TextField
-                        label="Service location / area"
-                        name="location"
-                        placeholder="e.g. Bole, Addis Ababa"
-                        value={location}
-                        onChange={(event) => setLocation(event.target.value)}
-                        error={fieldErrors.location}
-                      />
-                    </div>
-                    <p className="mt-2.5 text-xs text-muted">
-                      You will complete document uploads and verification details from your provider dashboard after
-                      creating your account.
-                    </p>
-                  </div>
-                )}
+                {role === 'provider' && <p className="text-sm text-muted">After sign-up, submit your credentials in Profile for review.</p>}
 
                 <div>
                   <TextField

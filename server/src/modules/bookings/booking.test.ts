@@ -18,6 +18,7 @@ test('detail ownership, contact projections and private notes', async t => {
   const profileId = new mongoose.Types.ObjectId();
   const patientId = new mongoose.Types.ObjectId(patient);
   let status = 'pending';
+  let scheduledStart = start;
   let contact = false;
   let notes = false;
   t.mock.method(Provider, 'findOne', (filter: { user: string }) => ({
@@ -29,7 +30,8 @@ test('detail ownership, contact projections and private notes', async t => {
     if (filter.patient && String(filter.patient) !== patient) return null;
     if (filter.provider && String(filter.provider) !== String(profileId)) return null;
     notes = opts.projection.patientNotes === 1;
-    return { _id: new mongoose.Types.ObjectId(key), patient: patientId, status };
+    return { _id: new mongoose.Types.ObjectId(key), patient: patientId, status,
+      scheduledStart, patientNotes: 'private', address: { city: 'Example' } };
   });
   t.mock.method(User.collection, 'find', (_filter: unknown, opts: Projection) => {
     contact = opts.projection.email === 1 && opts.projection.phone === 1;
@@ -38,10 +40,19 @@ test('detail ownership, contact projections and private notes', async t => {
   });
   const owner = { id: assigned, role: 'provider' as const };
   for (status of ['pending', 'confirmed', 'in_progress', 'completed', 'cancelled', 'rejected']) {
-    await getOne(owner, key);
+    const detail = (await getOne(owner, key)).toJSON();
+    const visible = ['pending', 'confirmed', 'in_progress'].includes(status);
+    assert.equal(Boolean(detail.address), visible);
+    assert.equal(Boolean(detail.patientNotes), visible);
     assert.equal(contact, ['pending', 'confirmed', 'in_progress'].includes(status));
     assert.equal(notes, true);
   }
+  status = 'pending';
+  scheduledStart = new Date(0);
+  const expired = await getOne(owner, key);
+  assert.equal(contact, false);
+  assert.equal(expired.address, undefined);
+  assert.equal(expired.patientNotes, undefined);
   await getOne({ role: 'admin', id: id() }, key);
   assert.equal(contact, true);
   assert.equal(notes, false);
