@@ -4,7 +4,9 @@ import { z } from "zod";
 
 // Load server/.env regardless of the current working directory.
 // In production, variables normally come from the platform and no file exists (that is fine).
-dotenv.config({ path: path.resolve(__dirname, "../../.env"), quiet: true });
+const sourceRoot = path.resolve(__dirname, "../..");
+const serverRoot = path.basename(sourceRoot) === "dist" ? path.dirname(sourceRoot) : sourceRoot;
+dotenv.config({ path: path.join(serverRoot, ".env"), quiet: true });
 
 const envSchema = z.object({
   NODE_ENV: z
