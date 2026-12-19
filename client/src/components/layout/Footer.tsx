@@ -100,8 +100,8 @@ export function Footer({ isAuthenticated = false }: FooterProps) {
               <div>
                 <dt className="text-xs text-[#a9baae]">Phone support</dt>
                 <dd className="mt-0.5">
-                  <a href="tel:+251911234567" className="transition-colors hover:text-gold-soft">
-                    +251 911 234 567
+                  <a href="tel:+251914081065" className="transition-colors hover:text-gold-soft">
+                    +251 914 081 065
                   </a>
                 </dd>
               </div>
