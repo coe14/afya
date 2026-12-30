@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ProviderProfile } from '../../types/provider';
 import { Offerings } from '../bookings/Offerings';
 import { TextField } from '../../components/ui/TextField';
@@ -59,12 +60,16 @@ function EnrollmentFields() {
 }
 
 export function ProviderProfileForm({ verification }: { verification: Verification }) {
+  const [openedAt] = useState(Date.now);
   const { state, reload } = verification.profile;
   if (state.status === 'loading') return <LoadingCard label="Loading professional details" />;
   if (state.status === 'error' && !(state.error instanceof ApiRequestError && state.error.status === 404)) {
     return <ErrorCard title="Could not load professional details" error={state.error} onRetry={reload} />;
   }
   const profile = state.status === 'success' ? state.data.provider : undefined;
+
+  const needsRenewal = profile && (!profile.license.expiresAt || Date.parse(profile.license.expiresAt) <= openedAt ||
+    ![profile.license.documentUrl, profile.identityDocumentUrl].every(url => url?.toLowerCase().startsWith('https://')));
 
   async function save(data: FormData) {
     const text = (key: string) => String(data.get(key) ?? '').trim();
@@ -97,6 +102,7 @@ export function ProviderProfileForm({ verification }: { verification: Verificati
         <div className="space-y-1 rounded-xl bg-cream p-4 text-sm wrap-anywhere">
           <p className="font-semibold text-forest">{humanize(profile.profession)} · {verification.message}</p>
           <p>License {profile.license.number} · {profile.license.issuingBody}</p>
+          {needsRenewal && <p className="text-burgundy">Missing or expired evidence blocks new bookings. {profile.verification.status === 'pending' ? 'Wait for the review decision.' : 'Renew your documents below.'}</p>}
           {profile.verification.rejectionReason && <p>{profile.verification.rejectionReason}</p>}
         </div>
       ) : <EnrollmentFields />}
@@ -114,8 +120,7 @@ export function ProviderProfileForm({ verification }: { verification: Verificati
       </label>}
     </Editor>
     {profile && profile.verification.status !== 'pending' && (
-      <details className="my-4" open={profile.verification.status !== 'approved' || !profile.license.expiresAt ||
-        Date.parse(profile.license.expiresAt) <= Date.now() || !profile.license.documentUrl || !profile.identityDocumentUrl}>
+      <details className="my-4" open={profile.verification.status !== 'approved' || needsRenewal}>
         <summary className="cursor-pointer">Renew or correct verification documents</summary>
         <Editor title="License and identity review" create save={async data => {
           await api.patch('/providers/me', { credentials: credentials(data) });
