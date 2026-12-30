@@ -21,12 +21,6 @@ const seedEnvSchema = z.object({
   SEED_ADMIN_PASSWORD: registerSchema.shape.password,
   SEED_ADMIN_FIRST_NAME: z.string().trim().min(1).default("Afya"),
   SEED_ADMIN_LAST_NAME: z.string().trim().min(1).default("Admin"),
-  SEED_CURRENCY: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{3}$/, "SEED_CURRENCY must be a 3-letter code, e.g. USD")
-    .default("USD"),
 });
 
 type SeedConfig = z.infer<typeof seedEnvSchema>;
@@ -55,7 +49,6 @@ function readSeedConfig(): SeedConfig {
  * ──────────────────────────────────────────────────────────── */
 
 // `price` is in normal units (e.g. 25 = 25.00). It is converted to minor units when saved.
-// These are PLACEHOLDER prices: adjust them to your market.
 type SeedService = Pick<
   IService,
   | "name"
@@ -68,157 +61,45 @@ type SeedService = Pick<
   | "requiresPrescription"
 > & { price: number };
 
+const legacySlugs = [
+  "wound-dressing-care",
+  "injection-administration",
+  "iv-infusion-therapy",
+  "vital-signs-health-check",
+  "post-surgical-nursing-care",
+  "physiotherapy-session",
+  "stroke-rehabilitation-session",
+  "back-joint-pain-therapy",
+  "general-practitioner-home-visit",
+  "chronic-condition-follow-up-visit",
+  "elderly-companion-daily-living-support",
+  "overnight-elderly-care",
+];
+
 const CATALOG: SeedService[] = [
-  // ── Nursing ──────────────────────────────────────────────
   {
-    name: "Wound Dressing & Care",
-    slug: "wound-dressing-care",
-    category: "nursing",
-    description:
-      "Cleaning, dressing and monitoring of surgical, diabetic or pressure wounds at home.",
-    pricingModel: "fixed",
-    price: 20,
-    defaultDurationMinutes: 45,
-    allowedProfessions: ["nurse"],
-    requiresPrescription: false,
+    name: "Home Nursing", slug: "home-nursing",
+    category: "nursing", description: "Nursing visits for wound care and routine monitoring.",
+    pricingModel: "fixed", price: 800, defaultDurationMinutes: 60,
+    allowedProfessions: ["nurse"], requiresPrescription: false,
   },
   {
-    name: "Injection Administration",
-    slug: "injection-administration",
-    category: "nursing",
-    description:
-      "Safe administration of prescribed intramuscular or subcutaneous injections.",
-    pricingModel: "fixed",
-    price: 12,
-    defaultDurationMinutes: 20,
-    allowedProfessions: ["nurse"],
-    requiresPrescription: true,
+    name: "Doctor Home Visit", slug: "doctor-home-visit",
+    category: "other", description: "A home consultation with a doctor for non-urgent concerns.",
+    pricingModel: "fixed", price: 1500, defaultDurationMinutes: 60,
+    allowedProfessions: ["doctor"], requiresPrescription: false,
   },
   {
-    name: "IV Infusion Therapy",
-    slug: "iv-infusion-therapy",
-    category: "nursing",
-    description:
-      "Setup and monitoring of prescribed intravenous fluids or medication at home.",
-    pricingModel: "fixed",
-    price: 35,
-    defaultDurationMinutes: 90,
-    allowedProfessions: ["nurse"],
-    requiresPrescription: true,
+    name: "Caregiver Support", slug: "caregiver-support",
+    category: "elderly_care", description: "Help with daily activities and companionship at home.",
+    pricingModel: "fixed", price: 700, defaultDurationMinutes: 60,
+    allowedProfessions: ["caregiver","nurse"], requiresPrescription: false,
   },
   {
-    name: "Vital Signs & Health Check",
-    slug: "vital-signs-health-check",
-    category: "nursing",
-    description:
-      "Blood pressure, pulse, temperature, oxygen level and blood sugar check with a short report.",
-    pricingModel: "fixed",
-    price: 15,
-    defaultDurationMinutes: 30,
-    allowedProfessions: ["nurse"],
-    requiresPrescription: false,
-  },
-  {
-    name: "Post-Surgical Nursing Care",
-    slug: "post-surgical-nursing-care",
-    category: "nursing",
-    description:
-      "Hourly nursing support after surgery: medication, wound checks, mobility and comfort care.",
-    pricingModel: "hourly",
-    price: 18,
-    defaultDurationMinutes: 60,
-    allowedProfessions: ["nurse"],
-    requiresPrescription: false,
-  },
-
-  // ── Physiotherapy ────────────────────────────────────────
-  {
-    name: "Physiotherapy Session",
-    slug: "physiotherapy-session",
-    category: "physiotherapy",
-    description:
-      "One-to-one physiotherapy at home: assessment, exercises and hands-on treatment.",
-    pricingModel: "fixed",
-    price: 30,
-    defaultDurationMinutes: 60,
-    allowedProfessions: ["physiotherapist"],
-    requiresPrescription: false,
-  },
-  {
-    name: "Stroke Rehabilitation Session",
-    slug: "stroke-rehabilitation-session",
-    category: "physiotherapy",
-    description:
-      "Guided movement, balance and strength training to support recovery after a stroke.",
-    pricingModel: "fixed",
-    price: 35,
-    defaultDurationMinutes: 60,
-    allowedProfessions: ["physiotherapist"],
-    requiresPrescription: false,
-  },
-  {
-    name: "Back & Joint Pain Therapy",
-    slug: "back-joint-pain-therapy",
-    category: "physiotherapy",
-    description:
-      "Targeted treatment and exercise plan for back, neck, knee or shoulder pain.",
-    pricingModel: "fixed",
-    price: 28,
-    defaultDurationMinutes: 45,
-    allowedProfessions: ["physiotherapist"],
-    requiresPrescription: false,
-  },
-
-  // ── Doctor visits ────────────────────────────────────────
-  {
-    name: "General Practitioner Home Visit",
-    slug: "general-practitioner-home-visit",
-    category: "other",
-    description:
-      "A doctor visits the home to examine, diagnose and prescribe for common health problems.",
-    pricingModel: "fixed",
-    price: 45,
-    defaultDurationMinutes: 45,
-    allowedProfessions: ["doctor"],
-    requiresPrescription: false,
-  },
-  {
-    name: "Chronic Condition Follow-up Visit",
-    slug: "chronic-condition-follow-up-visit",
-    category: "chronic_care",
-    description:
-      "Regular check-up for conditions such as diabetes or hypertension, with medication review.",
-    pricingModel: "fixed",
-    price: 40,
-    defaultDurationMinutes: 40,
-    allowedProfessions: ["doctor"],
-    requiresPrescription: false,
-  },
-
-  // ── Elder care ───────────────────────────────────────────
-  {
-    name: "Elderly Companion & Daily Living Support",
-    slug: "elderly-companion-daily-living-support",
-    category: "elderly_care",
-    description:
-      "Hourly help with bathing, meals, mobility, reminders and company for older adults.",
-    pricingModel: "hourly",
-    price: 10,
-    defaultDurationMinutes: 60,
-    allowedProfessions: ["caregiver", "nurse"],
-    requiresPrescription: false,
-  },
-  {
-    name: "Overnight Elderly Care",
-    slug: "overnight-elderly-care",
-    category: "elderly_care",
-    description:
-      "A caregiver stays through the night to assist and keep a close eye on an older adult.",
-    pricingModel: "fixed",
-    price: 60,
-    defaultDurationMinutes: 600,
-    allowedProfessions: ["caregiver", "nurse"],
-    requiresPrescription: false,
+    name: "Chronic/Recovery Follow-up", slug: "chronic-recovery-follow-up",
+    category: "chronic_care", description: "Follow-up visits for chronic conditions or recovery after treatment.",
+    pricingModel: "fixed", price: 1000, defaultDurationMinutes: 60,
+    allowedProfessions: ["doctor","nurse"], requiresPrescription: false,
   },
 ];
 
@@ -254,7 +135,8 @@ async function seedAdmin(config: SeedConfig): Promise<void> {
   console.log(`Admin: created ${email}`);
 }
 
-async function seedServices(currency: string): Promise<void> {
+async function seedServices(): Promise<void> {
+  const currency = "ETB";
   let created = 0;
   let updated = 0;
 
@@ -278,6 +160,8 @@ async function seedServices(currency: string): Promise<void> {
     else updated++;
   }
 
+  // Retire only the former starter services, preserving historical references.
+  await Service.updateMany({ slug: { $in: legacySlugs } }, { $set: { isActive: false } });
   console.log(
     `Services: ${created} created, ${updated} updated (${CATALOG.length} in catalog, currency ${currency}).`,
   );
@@ -303,7 +187,7 @@ async function main(): Promise<void> {
   await Promise.all([User.init(), Service.init()]);
 
   await seedAdmin(config);
-  await seedServices(config.SEED_CURRENCY);
+  await seedServices();
 
   console.log("Seed finished.");
 }
