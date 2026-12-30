@@ -7,7 +7,7 @@ import { change, choices, getOne, list, overlap, reserve } from './booking.servi
 import { options } from './booking.controller';
 import { logger } from '../../utils/logger';
 import type { Request, Response } from 'express';
-import { checkSchedule, transition } from './booking.rules';
+import { checkSchedule, quote, transition } from './booking.rules';
 
 const id = () => new mongoose.Types.ObjectId().toString();
 const patient = id();
@@ -126,6 +126,20 @@ test('only supported cities and full visits within Ethiopian hours are accepted'
   checkSchedule(provider, time('05:00'), time('15:00'));
   assert.throws(() => checkSchedule(provider, time('04:59'), time('05:30')), /Ethiopia/);
   assert.throws(() => checkSchedule(provider, time('14:30'), time('15:01')), /Ethiopia/);
+});
+
+test('a two-hour caregiver visit costs 700 ETB and starts no later than 16:00 EAT', () => {
+  const offer = quote(provider, {
+    ...service.toObject(), pricingModel: 'fixed', defaultDurationMinutes: 120,
+    basePrice: { amount: 70000, currency: 'ETB' },
+  });
+  assert.deepEqual(offer, { duration: 120, total: 70000 });
+  const check = (minute: number) => {
+    const at = new Date(Date.UTC(2099, 0, 1, 13, minute));
+    checkSchedule(provider, at, new Date(at.getTime() + offer!.duration * 60000));
+  };
+  check(0);
+  assert.throws(() => check(1), /Ethiopia/);
 });
 
 test('invalid dates, blocked hours and permissions', () => {

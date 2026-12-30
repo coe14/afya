@@ -92,7 +92,7 @@ const CATALOG: SeedService[] = [
   {
     name: "Caregiver Support", slug: "caregiver-support",
     category: "elderly_care", description: "Help with daily activities and companionship at home.",
-    pricingModel: "fixed", price: 700, defaultDurationMinutes: 60,
+    pricingModel: "fixed", price: 700, defaultDurationMinutes: 120,
     allowedProfessions: ["caregiver","nurse"], requiresPrescription: false,
   },
   {
