@@ -49,7 +49,7 @@ export const createServiceSchema = z.object({
       .string()
       .trim()
       .toUpperCase()
-      .regex(/^[A-Z]{3}$/, "Currency must be a 3-letter code, e.g. USD"),
+      .pipe(z.literal("ETB")),
   }),
   defaultDurationMinutes: z
     .number()

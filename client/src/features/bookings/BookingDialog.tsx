@@ -1,3 +1,4 @@
+import { CareNotice } from '../../components/ui/CareNotice';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
@@ -24,6 +25,8 @@ export function BookingDialog({ service, provider, close }: {
   useEffect(() => { ref.current?.showModal(); }, []);
   const options = state.status === 'success' ? state.data.options : [];
   const offer = options[index];
+  const latest = 18 * 60 - (offer?.duration ?? 0);
+  const latestTime = [Math.floor(latest / 60), latest % 60].map(n => String(n).padStart(2, '0')).join(':');
 
   function locate() {
     setError('');
@@ -45,6 +48,7 @@ export function BookingDialog({ service, provider, close }: {
         <h2 id="visit-title" className="text-2xl">{receipt ? 'Visit requested' : 'Book a home visit'}</h2>
         <Button disabled={busy} variant="ghost" onClick={() => ref.current?.close()}>Close</Button>
       </div>
+      <CareNotice />
       {state.status === 'loading' && <LoadingCard label="Finding bookable visits" />}
       {state.status === 'error' && <ErrorCard title="Could not load offers" error={state.error} onRetry={reload} />}
       {state.status === 'success' && !offer && (
@@ -69,7 +73,7 @@ export function BookingDialog({ service, provider, close }: {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         const text = (key: string) => String(data.get(key)).trim();
-        const start = new Date(text('date') + 'T' + text('time'));
+        const start = new Date(text('date') + 'T' + text('time') + '+03:00');
         if (!(start.getTime() > Date.now())) return setError('Choose a future date and time.');
         setBusy(true);
         setError('');
@@ -102,10 +106,11 @@ export function BookingDialog({ service, provider, close }: {
             </details>}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
+            <p className="col-span-full text-sm">Visits must start and finish between 8:00 AM and 6:00 PM in Ethiopia. Latest start for this visit is {latestTime} EAT.</p>
             <TextField required type="date" name="date" label="Visit date" />
-            <TextField required type="time" name="time" label="Time (your local time)" />
+            <TextField required type="time" name="time" min="08:00" max={latestTime} label="Time (Ethiopia)" />
             <TextField required name="address" label="Street and house number" maxLength={250} />
-            <TextField required name="city" label="City, Ethiopia" maxLength={100} />
+            <TextField required name="city" label="Visit city" readOnly value={offer.city} />
           </div>
           <p className="text-sm text-muted">Enter the visit coordinates to check coverage. Use your location only if you are at the visit address.</p>
           {navigator.geolocation && <Button variant="ghost" disabled={locating} onClick={locate}>{locating ? 'Locating…' : 'Use my location'}</Button>}
@@ -117,6 +122,10 @@ export function BookingDialog({ service, provider, close }: {
             <textarea name="notes" rows={3} maxLength={2000} className="mt-1 block w-full rounded-xl border border-line p-3 font-normal" />
           </label>
           {error && <p role="alert" className="text-burgundy">{error}</p>}
+          <label className="flex items-start gap-2 text-sm">
+            <input required type="checkbox" className="mt-1" />
+            I consent to this use of the booking details or have the patient's permission to share them.
+          </label>
           <Button className="w-full" disabled={locating} type="submit">{busy ? 'Sending…' : 'Request visit'}</Button>
         </fieldset>
       </form>}

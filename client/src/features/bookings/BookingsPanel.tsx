@@ -6,6 +6,8 @@ import { Chip } from '../../components/ui/Chip';
 import { ChevronDownIcon, MapPinIcon } from '../../components/ui/icons';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import { useBanner } from '../../hooks/useBanner';
+import { api } from '../../lib/apiClient';
+import { describeApiError } from '../../lib/apiError';
 import { updateBooking } from '../../lib/bookingApi';
 import type { UserRole } from '../../types/auth';
 import type { Booking, BookingAction } from '../../types/booking';
@@ -14,8 +16,45 @@ import { ErrorCard, LoadingCard } from '../dashboard/CardState';
 
 const actionStyle = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#DCCFBC] bg-[#FAF7F2] px-4 text-sm font-semibold text-[#1F3A2B] transition-colors hover:border-[#BBA98E] hover:bg-[#F6F0E6]';
 
+function Feedback({ id, submitted }: { id: string; submitted: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return (
+    <form className="space-y-3 rounded-xl bg-paper p-4" onSubmit={async event => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      setBusy(true);
+      setError('');
+      try {
+        await api.post('/bookings/' + id + '/feedback', {
+          rating: Number(data.get('rating')), comment: data.get('comment'),
+        });
+        submitted();
+      } catch (cause) {
+        setError(describeApiError(cause, 'Could not save feedback').message);
+      } finally {
+        setBusy(false);
+      }
+    }}>
+      <h3 className="font-semibold">How was your visit?</h3>
+      <p>Private feedback, once per visit. Leave out names and health details.</p>
+      <label>Rating out of 5
+        <select required name="rating" defaultValue="" className="ml-2 rounded border p-2">
+          <option disabled value="">Choose</option>
+          {[1, 2, 3, 4, 5].map(value => <option key={value}>{value}</option>)}
+        </select>
+      </label>
+      <label className="block">Comments (optional)
+        <textarea name="comment" maxLength={1000} className="block w-full rounded border p-2" />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <Button type="submit" disabled={busy}>Send feedback</Button>
+    </form>
+  );
+}
+
 function VisitDetails({ id, role }: { id: string; role: UserRole }) {
-  const { state, reload } = useApiQuery<{ booking: Booking }>('/bookings/' + id);
+  const { state, reload } = useApiQuery<{ booking: Booking; reviewed?: boolean }>('/bookings/' + id);
   if (state.status === 'loading') return <LoadingCard label="Loading visit details" />;
   if (state.status === 'error') return <ErrorCard title="Could not load visit" error={state.error} onRetry={reload} />;
   const { patient, address, patientNotes, statusHistory, bookingNumber } = state.data.booking;
@@ -25,6 +64,9 @@ function VisitDetails({ id, role }: { id: string; role: UserRole }) {
   const link = 'inline-block font-semibold text-forest underline underline-offset-4';
   return (
     <div className="space-y-5 rounded-xl bg-cream p-5 text-sm wrap-anywhere">
+      {role === 'patient' && state.data.booking.status === 'completed' && (
+        state.data.reviewed ? <p role="status">Thank you for your feedback.</p> : <Feedback id={id} submitted={reload} />
+      )}
       <div className="grid gap-5 sm:grid-cols-2">
         {role !== 'patient' && <section className="space-y-1">
           <h4 className={heading}>Patient details</h4>
@@ -99,7 +141,7 @@ function Visit({ booking, role, refresh }: { booking: Booking; role: UserRole; r
         </Chip>
       </div>
       <p className="font-semibold text-forest">
-        {start.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · {formatDuration(serviceSnapshot.durationMinutes)} · {formatMoney(pricing.total, pricing.currency)}
+        {start.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Addis_Ababa' })} EAT · {formatDuration(serviceSnapshot.durationMinutes)} · {formatMoney(pricing.total, pricing.currency)}
       </p>
       <div className="text-sm text-muted">
         {role !== 'patient' && patient && <p>Patient · {patient.firstName} {patient.lastName}</p>}

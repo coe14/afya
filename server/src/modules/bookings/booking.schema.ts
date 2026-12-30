@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { objectIdSchema as id } from '../providers/provider.schema';
+import { objectIdSchema as id, serviceCity } from '../providers/provider.schema';
 import { paginationQuerySchema } from '../../utils/pagination';
 
 export const optionsSchema = z.object({ provider: id.optional(), service: id.optional() })
@@ -9,7 +9,7 @@ export const createSchema = z.strictObject({
   scheduledStart: z.iso.datetime().transform(value => new Date(value))
     .refine(date => date.getTime() > Date.now() && !date.getUTCSeconds() && !date.getUTCMilliseconds(), 'Choose a future minute'),
   address: z.strictObject({
-    line1: z.string().trim().min(1).max(250), city: z.string().trim().min(1).max(100),
+    line1: z.string().trim().min(1).max(250), city: serviceCity,
     latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180),
   }),
   patientNotes: z.string().trim().max(2000).optional(),
@@ -23,3 +23,8 @@ export const actionSchema = z.strictObject({
 });
 export type RequestInput = z.infer<typeof createSchema>;
 export type Decision = z.infer<typeof actionSchema>;
+
+export const feedbackSchema = z.strictObject({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(1000).optional(),
+});

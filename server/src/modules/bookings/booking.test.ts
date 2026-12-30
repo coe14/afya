@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
-import { Booking, Provider, Service, User } from '../../models';
-import { createSchema } from './booking.schema';
-import { change, choices, getOne, list, overlap, reserve } from './booking.service';
+import { Booking, Provider, Review, Service, User } from '../../models';
+import { createSchema, feedbackSchema } from './booking.schema';
+import { change, choices, getOne, list, overlap, reserve, submitFeedback } from './booking.service';
 import { options } from './booking.controller';
 import { logger } from '../../utils/logger';
 import type { Request, Response } from 'express';
-import { checkSchedule, transition } from './booking.rules';
+import { checkSchedule, quote, transition } from './booking.rules';
 
 const id = () => new mongoose.Types.ObjectId().toString();
 const patient = id();
@@ -73,12 +73,12 @@ const end = new Date('2099-01-01T12:30:00Z');
 const body = {
   provider: id(), service: id(), scheduledStart: start.toISOString(),
   expectedTotal: 25000, duration: 30,
-  address: { latitude: 9, longitude: 38, line1: 'Example', city: 'Addis Ababa' },
+  address: { latitude: 9, longitude: 38, line1: 'Example', city: 'Dessie' },
 };
 const input = createSchema.parse(body);
 const provider = new Provider({
   _id: body.provider, user: id(), profession: 'nurse', license: { number: 'A' },
-  services: [{ service: body.service, isActive: true }], serviceArea: { radiusKm: 10 },
+  services: [{ service: body.service, isActive: true }], serviceArea: { city: 'Dessie', radiusKm: 10 },
 });
 const service = new Service({
   _id: body.service, name: 'Visit', category: 'nursing', pricingModel: 'hourly',
@@ -88,7 +88,7 @@ const service = new Service({
 test('empty directory, missing optional hours and inactive links', async t => {
   const row = {
     ...provider.toObject(), user: { firstName: 'Test', lastName: 'Provider' },
-    availability: undefined, serviceArea: { radiusKm: 10, location: { coordinates: [38, 9] } },
+    availability: undefined, serviceArea: { city: 'Dessie', radiusKm: 10, location: { coordinates: [38, 9] } },
   };
   const rows: typeof row[] = [];
   t.mock.method(Provider, 'find', () => ({ populate: () => ({ lean: async () => rows }) }));
@@ -116,6 +116,30 @@ test('options distinguish transient database failures and omit private data from
   const output = JSON.stringify(log.mock.calls.map(call => call.arguments));
   assert.match(output, /MongooseServerSelectionError/);
   for (const privateValue of [patient, body.service, cause.message]) assert.ok(!output.includes(privateValue));
+});
+
+test('only supported cities and full visits within Ethiopian hours are accepted', () => {
+  const inCity = (city: string) => createSchema.safeParse({ ...body, address: { ...body.address, city } }).success;
+  assert.ok(inCity('Kombolcha') && inCity('Dessie'));
+  assert.equal(inCity('Addis Ababa'), false);
+  const time = (hm: string) => new Date('2099-01-01T' + hm + ':00Z');
+  checkSchedule(provider, time('05:00'), time('15:00'));
+  assert.throws(() => checkSchedule(provider, time('04:59'), time('05:30')), /Ethiopia/);
+  assert.throws(() => checkSchedule(provider, time('14:30'), time('15:01')), /Ethiopia/);
+});
+
+test('a two-hour caregiver visit costs 700 ETB and starts no later than 16:00 EAT', () => {
+  const offer = quote(provider, {
+    ...service.toObject(), pricingModel: 'fixed', defaultDurationMinutes: 120,
+    basePrice: { amount: 70000, currency: 'ETB' },
+  });
+  assert.deepEqual(offer, { duration: 120, total: 70000 });
+  const check = (minute: number) => {
+    const at = new Date(Date.UTC(2099, 0, 1, 13, minute));
+    checkSchedule(provider, at, new Date(at.getTime() + offer!.duration * 60000));
+  };
+  check(0);
+  assert.throws(() => check(1), /Ethiopia/);
 });
 
 test('invalid dates, blocked hours and permissions', () => {
@@ -149,6 +173,7 @@ test('reserve, overlap, stale quote and lifecycle without a database', async t =
     await this.validate();
     return this;
   });
+  await assert.rejects(reserve(patient, { ...input, address: { ...input.address, city: 'Kombolcha' } }), /visit city/);
   const booking = await reserve(patient, input);
   assert.equal(booking.status, 'pending');
   assert.equal(booking.pricing.total, 25000);
@@ -177,4 +202,31 @@ test('reserve, overlap, stale quote and lifecycle without a database', async t =
   booking.status = 'pending';
   await change({ role: 'patient', id: patient }, key, { action: 'cancel' });
   assert.equal(booking.status, 'cancelled');
+});
+
+test('private feedback requires an owned completed visit and accepts one rating', async t => {
+  const key = id();
+  const visit = { patient, provider: id(), service: id(), status: 'completed' };
+  const input = feedbackSchema.parse({ rating: 5, comment: '  Helpful  ' });
+  assert.equal(input.comment, 'Helpful');
+  for (const rating of [0, 1.5, 6]) assert.ok(!feedbackSchema.safeParse({ rating }).success);
+  assert.ok(!feedbackSchema.safeParse({ rating: 4, patient }).success);
+  t.mock.method(Booking.collection, 'findOne', (filter: { patient?: unknown; status?: string }) => {
+    if (filter.patient && (String(filter.patient) !== patient || filter.status !== visit.status)) return null;
+    return visit;
+  });
+  let saved = false;
+  t.mock.method(Review, 'exists', async () => saved);
+  t.mock.method(Review.collection, 'insertOne', async (doc: InstanceType<typeof Review>) => {
+    assert.equal(doc.moderation.status, 'hidden');
+    assert.equal(String(doc.provider), visit.provider);
+    saved = true;
+    return { acknowledged: true, insertedId: doc._id };
+  });
+  await assert.rejects(submitFeedback(id(), key, input), /not found/);
+  visit.status = 'pending';
+  await assert.rejects(submitFeedback(patient, key, input), /not found/);
+  visit.status = 'completed';
+  await submitFeedback(patient, key, input);
+  await assert.rejects(submitFeedback(patient, key, input), /already received/);
 });

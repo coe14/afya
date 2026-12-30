@@ -1,3 +1,4 @@
+import { currentDocuments } from "../providers/provider.schema";
 import { Provider, type ProviderDocument } from "../../models";
 import { ApiError } from "../../utils/ApiError";
 import {
@@ -79,7 +80,10 @@ export async function verifyProvider(
   // One atomic step: "if this provider is still pending, record the decision".
   // If two admins decide at the same moment, only one of them can succeed.
   const reviewed = await Provider.findOneAndUpdate(
-    { _id: providerId, "verification.status": "pending" },
+    {
+      _id: providerId, "verification.status": "pending",
+      ...(input.status === "approved" && currentDocuments()),
+    },
     {
       $set: {
         "verification.status": input.status,
@@ -100,6 +104,9 @@ export async function verifyProvider(
     );
     if (!existing) {
       throw ApiError.notFound("Provider not found");
+    }
+    if (existing.verification.status === "pending") {
+      throw ApiError.conflict("Approval requires a current license and both HTTPS documents.");
     }
     throw ApiError.conflict(
       `Only pending providers can be reviewed (current status: ${existing.verification.status})`,

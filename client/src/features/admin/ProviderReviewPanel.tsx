@@ -11,16 +11,19 @@ import { ErrorCard, LoadingCard } from '../dashboard/CardState';
 import { AdminDialog, Pager } from './AdminControls';
 
 interface Applicant extends AdminProviderListItem {
-  license: AdminProviderListItem['license'] & { documentUrl?: string };
-  identityDocumentUrl?: string;
   qualifications?: { title: string; institution?: string; year?: number }[];
 }
 
 const labels = { pending: 'Pending', approved: 'Verified', rejected: 'Rejected', needs_info: 'Needs information' };
 const nameOf = ({ user }: Applicant) => user ? user.firstName + ' ' + user.lastName : 'Unavailable account';
 
+function ready(p: Applicant) {
+  return p.license.expiresAt && Date.parse(p.license.expiresAt) > Date.now() &&
+    [p.license.documentUrl, p.identityDocumentUrl].every(url => url?.toLowerCase().startsWith('https://'));
+}
+
 function DocumentLink({ url, label }: { url?: string; label: string }) {
-  if (!url || !/^https?:\/\//i.test(url)) return <span>{label} unavailable</span>;
+  if (!url || !/^https:\/\//i.test(url)) return <span>{label} unavailable</span>;
   return <a className="font-semibold text-forest underline" href={url} target="_blank" rel="noopener noreferrer">{label} ↗</a>;
 }
 
@@ -74,8 +77,9 @@ function Queue({ status, page, change, refreshCounts }: {
           {p.headline && <p>{p.headline}</p>}
           {p.specialties?.length > 0 && <p>{p.specialties.map(humanize).join(', ')}</p>}
           {p.verification.rejectionReason && <p className="text-burgundy">{p.verification.rejectionReason}</p>}
+          {status === 'pending' && !ready(p) && <p className="text-burgundy">A current license and both HTTPS documents are required. Reject with instructions to resubmit.</p>}
           {status === 'pending' && <div className="flex gap-3">
-            <Button disabled={!p.user} onClick={() => decide({ person: p, approve: true })}>Approve</Button>
+            <Button disabled={!p.user || !ready(p)} onClick={() => decide({ person: p, approve: true })}>Approve</Button>
             <Button variant="ghost" onClick={() => decide({ person: p, approve: false })}>Reject</Button>
           </div>}
         </Card>
@@ -93,6 +97,7 @@ function Queue({ status, page, change, refreshCounts }: {
           showBanner({ variant: 'success', title: decision.approve ? 'Provider verified' : 'Application rejected' });
         }}>
         <p>Confirm your review of license {decision.person.license.number}. This decision removes the profile from the pending queue.</p>
+        {decision.approve && <label><input required type="checkbox" /> I checked the license, expiry and identity against this applicant.</label>}
         {!decision.approve && <label className="block font-semibold">Reason shared with the provider
           <textarea required name="reason" maxLength={500} rows={4} className="mt-2 block w-full rounded-xl border border-line p-3 font-normal" />
         </label>}

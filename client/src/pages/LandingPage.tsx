@@ -1,3 +1,4 @@
+import { CareNotice } from '../components/ui/CareNotice';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Footer } from '../components/layout/Footer';
@@ -49,31 +50,31 @@ const REASSURANCE_STRIP = [
 
 const CARE_SERVICES = [
   {
-    title: 'Post-Surgery & Wound Care',
+    title: 'Home Nursing',
     category: 'Nursing',
-    startingPrice: 'Starting from $18 / visit',
-    summary: 'Sterile dressing changes, recovery monitoring, and medication support delivered safely at home.',
+    startingPrice: '800 ETB / 1-hour visit',
+    summary: 'Nursing visits for wound care and routine monitoring.',
     Icon: ServicesIcon,
   },
   {
-    title: 'In-Home Physiotherapy',
-    category: 'Rehabilitation',
-    startingPrice: 'Starting from $28 / session',
-    summary: 'Guided mobility exercises and recovery plans tailored for orthopedic, stroke, or injury rehabilitation.',
+    title: 'Doctor Home Visit',
+    category: 'Medical care',
+    startingPrice: '1,500 ETB / 1-hour visit',
+    summary: 'A home consultation with a doctor for non-urgent concerns.',
     Icon: ClockIcon,
   },
   {
-    title: 'Elderly & Chronic Support',
-    category: 'Ongoing Care',
-    startingPrice: 'Starting from $10 / hour',
-    summary: 'Regular vitals checks, diabetes and blood pressure follow-ups, and compassionate daily assistance.',
+    title: 'Caregiver Support',
+    category: 'Daily living',
+    startingPrice: '700 ETB / 2-hour visit',
+    summary: 'Help with daily activities and companionship at home.',
     Icon: ProvidersIcon,
   },
   {
-    title: 'Maternal, Newborn & Doctor Visits',
-    category: 'Family Care',
-    startingPrice: 'Starting from $35 / visit',
-    summary: 'Licensed physicians and nurses supporting mothers, newborns, and families without clinic travel.',
+    title: 'Chronic/Recovery Follow-up',
+    category: 'Follow-up',
+    startingPrice: '1,000 ETB / 1-hour visit',
+    summary: 'Follow-up visits for chronic conditions or recovery after treatment.',
     Icon: CheckCircleIcon,
   },
 ] as const;
@@ -83,14 +84,14 @@ const HOW_IT_WORKS_STEPS = [
     step: '01',
     title: 'Choose a care service',
     description:
-      'Search by clinical need and neighborhood, compare visit durations, and review transparent starting prices.',
+      'Search by service and city, compare visit durations, and review transparent starting prices.',
     Icon: SearchIcon,
   },
   {
     step: '02',
     title: 'Schedule your home visit',
     description:
-      'Select an admin-verified nurse, doctor, or physiotherapist and confirm a convenient date and time window.',
+      'Select an admin-verified nurse, doctor, or caregiver and confirm a convenient date and time window.',
     Icon: ClockIcon,
   },
   {
@@ -255,7 +256,7 @@ export function LandingPage() {
                 Your Health, Our Priority
               </h1>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-[17px]">
-                Connect with verified doctors, nurses, and physiotherapists for compassionate care delivered directly in
+                Connect with verified doctors, nurses, and caregivers for compassionate care delivered directly in
                 your home—safe, personal, and transparently scheduled.
               </p>
 
@@ -272,20 +273,22 @@ export function LandingPage() {
                       type="text"
                       value={serviceQuery}
                       onChange={(event) => setServiceQuery(event.target.value)}
-                      placeholder="Service (e.g. nursing, physio)"
+                      placeholder="Service (e.g. nursing, caregiver)"
                       className="h-11 w-full rounded-xl bg-transparent pl-10 pr-3 text-sm text-ink placeholder:text-muted focus:bg-cream/60 focus:outline-none"
                     />
                   </label>
 
                   <label className="relative flex items-center border-t border-line pt-2 sm:border-l sm:border-t-0 sm:pl-2 sm:pt-0">
                     <span className="sr-only">Location</span>
-                    <input
-                      type="text"
+                    <select
                       value={locationQuery}
                       onChange={(event) => setLocationQuery(event.target.value)}
-                      placeholder="Your area or neighborhood"
-                      className="h-11 w-full rounded-xl bg-transparent px-3 text-sm text-ink placeholder:text-muted focus:bg-cream/60 focus:outline-none"
-                    />
+                      className="h-11 w-full rounded-xl bg-transparent px-3 text-sm text-ink"
+                    >
+                      <option value="">Kombolcha or Dessie</option>
+                      <option>Kombolcha</option>
+                      <option>Dessie</option>
+                    </select>
                   </label>
 
                   <Button type="submit" className="w-full sm:w-auto">
@@ -293,6 +296,7 @@ export function LandingPage() {
                   </Button>
                 </div>
               </form>
+              <CareNotice />
 
               {/* Secondary CTA */}
               <div className="mt-5 flex flex-wrap items-center gap-3.5">
@@ -345,7 +349,7 @@ export function LandingPage() {
                     <div className="flex aspect-[4/3] flex-col justify-between bg-gradient-to-br from-forest via-forest to-[#294f3d] p-7 text-cream">
                       <BrandLogo variant="dark" size="sm" />
                       <p className="font-serif text-2xl leading-snug text-cream">
-                        Trusted doctors, nurses, and physiotherapists at your doorstep.
+                        Trusted doctors, nurses, and caregivers at your doorstep.
                       </p>
                     </div>
                   }

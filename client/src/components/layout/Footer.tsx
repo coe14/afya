@@ -107,14 +107,14 @@ export function Footer({ isAuthenticated = false }: FooterProps) {
               </div>
               <div>
                 <dt className="text-xs text-[#a9baae]">Service area</dt>
-                <dd className="mt-0.5 text-[#c7d3ca]">Addis Ababa &amp; surrounding metro neighborhoods</dd>
+                <dd className="mt-0.5 text-[#c7d3ca]">Kombolcha &amp; Dessie</dd>
               </div>
             </dl>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col justify-between gap-3 border-t border-cream/15 pt-6 text-xs text-[#b5c4b9] md:flex-row md:items-center">
-          <p>&copy; {CURRENT_YEAR} AfyaHomeCare. All rights reserved. • Mon–Sun 7:00 AM – 9:00 PM</p>
+          <p>&copy; {CURRENT_YEAR} AfyaHomeCare. All rights reserved. • Mon–Sun 8:00 AM – 6:00 PM EAT</p>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>Developed by Rehima</span>
             <span aria-hidden="true" className="text-cream/35">

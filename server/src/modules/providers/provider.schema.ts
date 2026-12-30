@@ -1,16 +1,22 @@
 import { z } from "zod";
 import { PROFESSIONS } from "../../models";
 
+export const serviceCity = z.enum(["Kombolcha", "Dessie"]);
+
 /* ────────────────────────────────────────────────────────────
  * 1. Reusable field rules
  * ──────────────────────────────────────────────────────────── */
 
-// Only http(s) links: blocks values like "javascript:..." that are dangerous if shown as a link.
-const httpUrlSchema = z
-  .string()
-  .trim()
-  .max(2048)
-  .regex(/^https?:\/\//i, "URL must start with http:// or https://");
+const documentLink = z.string().trim().max(2048).regex(/^https:\/\//i).pipe(z.url({ protocol: /^https$/ }))
+  .refine(value => URL.canParse(value) && !new URL(value).username && !new URL(value).password, "Use a link without credentials");
+
+export function currentDocuments() {
+  return {
+    "license.expiresAt": { $gt: new Date() },
+    "license.documentUrl": /^https:\/\//i,
+    identityDocumentUrl: /^https:\/\//i,
+  };
+}
 
 // A MongoDB id: 24 hex characters. Lowercased so it matches the ids stored in the database.
 export const objectIdSchema = z
@@ -62,13 +68,11 @@ export const createProviderProfileSchema = z.object({
   license: z.object({
     number: z.string().trim().min(1, "License number is required").max(60),
     issuingBody: z.string().trim().min(1, "Issuing body is required").max(120),
-    expiresAt: z.coerce
-      .date()
-      .refine((date) => date > new Date(), "License has already expired")
-      .optional(),
-    documentUrl: httpUrlSchema.optional(),
+    expiresAt: z.iso.datetime({ offset: true }).transform(value => new Date(value))
+      .refine(date => date > new Date(), "License has already expired"),
+    documentUrl: documentLink,
   }),
-  identityDocumentUrl: httpUrlSchema.optional(),
+  identityDocumentUrl: documentLink,
 
   // Catalog services this provider wants to offer. Duplicates are removed.
   serviceIds: z
@@ -84,7 +88,7 @@ export const createProviderProfileSchema = z.object({
       longitude: z.number().min(-180).max(180),
     }),
     radiusKm: z.number().min(1).max(200).default(10),
-    city: z.string().trim().min(1).max(100).optional(),
+    city: serviceCity,
     region: z.string().trim().min(1).max(100).optional(),
   }),
 });

@@ -11,14 +11,23 @@ const profileChanges = z.strictObject({
   bio: fields.bio.nullable(),
   yearsOfExperience: fields.yearsOfExperience.nullable(),
   specialties: fields.specialties.removeDefault().optional(),
+  credentials: createProviderProfileSchema.pick({ license: true, identityDocumentUrl: true }).optional(),
   isAcceptingBookings: z.boolean().optional(),
 });
 
 export const updateMyProfile: RequestHandler = async (req, res) => {
   if (!req.user) throw ApiError.unauthorized("Authentication required");
-  const changes = profileChanges.parse(req.body);
+  const { credentials, ...changes } = profileChanges.parse(req.body);
   await getCurrentUser(req.user.id);
   const provider = await getMyProviderProfile(req.user.id);
+  if (credentials) {
+    if (provider.verification.status === "pending") {
+      throw ApiError.conflict("Wait for the current review before resubmitting.");
+    }
+    provider.set("license", credentials.license);
+    provider.set("identityDocumentUrl", credentials.identityDocumentUrl);
+    provider.set("verification", { status: "pending" });
+  }
   for (const [field, value] of Object.entries(changes)) {
     provider.set(field, value ?? undefined);
   }

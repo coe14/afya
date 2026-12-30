@@ -1,18 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
-import { Booking, Provider, Service, User, ACTIVE_BOOKING_STATUSES, type UserRole } from '../../models';
+import { Booking, Provider, Review, Service, User, ACTIVE_BOOKING_STATUSES, type UserRole } from '../../models';
 import { ApiError } from '../../utils/ApiError';
 import { buildPaginationMeta } from '../../utils/pagination';
 import { checkSchedule, quote, transition } from './booking.rules';
 import type { RequestInput, Decision } from './booking.schema';
 
+import { currentDocuments, serviceCity } from '../providers/provider.schema';
 type Actor = { id: string; role: UserRole };
-const available = { 'verification.status': 'approved', isAcceptingBookings: true } as const;
+const available = () => ({ ...currentDocuments(), 'serviceArea.city': { $in: serviceCity.options }, 'verification.status': 'approved', isAcceptingBookings: true } as const);
 const active = [...ACTIVE_BOOKING_STATUSES];
 
 export async function choices(filter: { provider?: string; service?: string }) {
   const providers = await Provider.find({
-    ...available, ...(filter.provider && { _id: filter.provider }),
+    ...available(), ...(filter.provider && { _id: filter.provider }),
     ...(filter.service && { "services.service": filter.service }),
   }).populate<{ user: { firstName: string; lastName: string } | null }>({
     path: 'user', match: { status: 'active', role: 'provider' }, select: 'firstName lastName',
@@ -73,7 +74,7 @@ export async function reserve(patient: string, input: RequestInput) {
     const user = await User.findOneAndUpdate({ _id: patient, status: 'active', role: 'patient' },
       { $inc: { __v: 1 } }, { session, timestamps: false });
     if (!user) throw ApiError.forbidden();
-    const provider = await Provider.findOneAndUpdate({ _id: input.provider, ...available },
+    const provider = await Provider.findOneAndUpdate({ _id: input.provider, ...available() },
       { $inc: { __v: 1 } }, { session, timestamps: false });
     if (!provider || !await User.exists({ _id: provider.user, status: 'active', role: 'provider' }).session(session)) {
       throw ApiError.conflict('Provider unavailable.');
@@ -87,11 +88,12 @@ export async function reserve(patient: string, input: RequestInput) {
     const end = new Date(start.getTime() + price.duration * 60000);
     checkSchedule(provider, start, end);
     const { longitude, latitude, city, line1 } = input.address;
+    if (city !== provider.serviceArea.city) throw ApiError.badRequest('Choose a provider in the visit city.');
     const coordinates = [longitude, latitude];
     const withinArea = await Provider.exists({ _id: provider._id, 'serviceArea.location': {
       $geoWithin: { $centerSphere: [coordinates, provider.serviceArea.radiusKm / 6371] },
     } }).session(session);
-    if (!withinArea) throw ApiError.badRequest('Address outside this providerâ€™s service area.');
+    if (!withinArea) throw ApiError.badRequest('Address outside the provider service area.');
     if (await Booking.exists(overlap(input, patient, end)).session(session)) {
       throw ApiError.conflict('You or the provider already have a visit at this time.');
     }
@@ -163,4 +165,19 @@ export async function change(actor: Actor, id: string, decision: Decision) {
   }, { new: true, runValidators: true }).select(fields);
   if (!booking) throw ApiError.conflict('This booking is unavailable for that action. Refresh and try again.');
   return booking;
+}
+
+export async function hasFeedback(patient: string, booking: string) {
+  return Boolean(await Review.exists({ booking, patient }));
+}
+
+export async function submitFeedback(patient: string, id: string, input: { rating: number; comment?: string }) {
+  const visit = await Booking.findOne({ _id: id, patient, status: 'completed' }).select('provider service');
+  if (!visit) throw ApiError.notFound('Completed visit not found.');
+  if (await hasFeedback(patient, id)) throw ApiError.conflict('Feedback already received.');
+  // The unique booking index also protects against simultaneous submissions.
+  await Review.create({
+    booking: id, patient, provider: visit.provider, service: visit.service,
+    rating: input.rating, comment: input.comment, moderation: { status: 'hidden' },
+  });
 }
