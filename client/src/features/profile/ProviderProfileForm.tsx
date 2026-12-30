@@ -10,6 +10,27 @@ import { Editor } from './ProfileForm';
 
 const professions = ['nurse', 'caregiver', 'physiotherapist', 'doctor', 'midwife', 'lab_technician', 'other'];
 
+function Credentials({ profile }: { profile?: ProviderProfile }) {
+  return <>
+    <p className="sm:col-span-2 text-sm">Use sample documents only. Provide private HTTPS links accessible to the administrator. Submitting starts a new review.</p>
+    <TextField required label="License number" name="number" maxLength={60} defaultValue={profile?.license.number} />
+    <TextField required label="Issuing body" name="issuer" maxLength={120} defaultValue={profile?.license.issuingBody} />
+    <TextField required type="date" label="License valid through (Ethiopia)" name="expiry" />
+    <TextField required type="url" pattern="https://.+" label="License document link" name="licenseLink" maxLength={2048} />
+    <TextField required type="url" pattern="https://.+" label="Identity document link" name="idLink" maxLength={2048} />
+  </>;
+}
+
+function credentials(data: FormData) {
+  return {
+    license: {
+      number: data.get('number'), issuingBody: data.get('issuer'),
+      expiresAt: data.get('expiry') + 'T23:59:59.999+03:00', documentUrl: data.get('licenseLink'),
+    },
+    identityDocumentUrl: data.get('idLink'),
+  };
+}
+
 function EnrollmentFields() {
   return (
     <div className="grid gap-4 rounded-xl bg-cream p-4 sm:grid-cols-2">
@@ -22,8 +43,7 @@ function EnrollmentFields() {
           {professions.map((item) => <option key={item} value={item}>{humanize(item)}</option>)}
         </select>
       </label>
-      <TextField required label="License number" name="number" maxLength={60} />
-      <TextField required label="Issuing body" name="issuer" maxLength={120} />
+      <Credentials />
       <label>Service city
         <select required name="city" defaultValue="" className="block w-full rounded-xl border border-line p-3">
           <option value="" disabled>Choose a city</option>
@@ -60,7 +80,7 @@ export function ProviderProfileForm({ verification }: { verification: Verificati
     } else {
       await api.post('/providers/me', {
         ...details, profession: text('profession'),
-        license: { number: text('number'), issuingBody: text('issuer') },
+        ...credentials(data),
         serviceArea: {
           city: text('city'), radiusKm: Number(text('radius')),
           location: { latitude: Number(text('latitude')), longitude: Number(text('longitude')) },
@@ -93,6 +113,19 @@ export function ProviderProfileForm({ verification }: { verification: Verificati
         Accept bookings when verified
       </label>}
     </Editor>
+    {profile && profile.verification.status !== 'pending' && (
+      <details className="my-4" open={profile.verification.status !== 'approved' || !profile.license.expiresAt ||
+        Date.parse(profile.license.expiresAt) <= Date.now() || !profile.license.documentUrl || !profile.identityDocumentUrl}>
+        <summary className="cursor-pointer">Renew or correct verification documents</summary>
+        <Editor title="License and identity review" create save={async data => {
+          await api.patch('/providers/me', { credentials: credentials(data) });
+          reload();
+        }}>
+          <p>New requests pause until an administrator approves the updated documents.</p>
+          <Credentials profile={profile} />
+        </Editor>
+      </details>
+    )}
     {profile && <Offerings profile={profile} onSaved={ids => verification.profile.replaceData({
       provider: { ...profile, services: ids.map(_id => ({ service: { _id }, isActive: true })) },
     })} />}

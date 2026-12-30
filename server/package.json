@@ -4,7 +4,7 @@
   "description": "",
   "main": "dist/server.js",
   "scripts": {
-    "test": "tsx --test src/modules/bookings/booking.test.ts",
+    "test": "tsx --test src/modules/bookings/booking.test.ts src/modules/providers/provider.test.ts",
     "seed": "tsx src/scripts/seed.ts",
     "dev": "tsx watch server.ts",
     "build": "tsc -p tsconfig.json",

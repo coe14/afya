@@ -6,14 +6,14 @@ import { buildPaginationMeta } from '../../utils/pagination';
 import { checkSchedule, quote, transition } from './booking.rules';
 import type { RequestInput, Decision } from './booking.schema';
 
-import { serviceCity } from '../providers/provider.schema';
+import { currentDocuments, serviceCity } from '../providers/provider.schema';
 type Actor = { id: string; role: UserRole };
-const available = { 'serviceArea.city': { $in: serviceCity.options }, 'verification.status': 'approved', isAcceptingBookings: true } as const;
+const available = () => ({ ...currentDocuments(), 'serviceArea.city': { $in: serviceCity.options }, 'verification.status': 'approved', isAcceptingBookings: true } as const);
 const active = [...ACTIVE_BOOKING_STATUSES];
 
 export async function choices(filter: { provider?: string; service?: string }) {
   const providers = await Provider.find({
-    ...available, ...(filter.provider && { _id: filter.provider }),
+    ...available(), ...(filter.provider && { _id: filter.provider }),
     ...(filter.service && { "services.service": filter.service }),
   }).populate<{ user: { firstName: string; lastName: string } | null }>({
     path: 'user', match: { status: 'active', role: 'provider' }, select: 'firstName lastName',
@@ -74,7 +74,7 @@ export async function reserve(patient: string, input: RequestInput) {
     const user = await User.findOneAndUpdate({ _id: patient, status: 'active', role: 'patient' },
       { $inc: { __v: 1 } }, { session, timestamps: false });
     if (!user) throw ApiError.forbidden();
-    const provider = await Provider.findOneAndUpdate({ _id: input.provider, ...available },
+    const provider = await Provider.findOneAndUpdate({ _id: input.provider, ...available() },
       { $inc: { __v: 1 } }, { session, timestamps: false });
     if (!provider || !await User.exists({ _id: provider.user, status: 'active', role: 'provider' }).session(session)) {
       throw ApiError.conflict('Provider unavailable.');

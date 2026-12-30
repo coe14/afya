@@ -25,7 +25,9 @@ export interface ProviderProfile {
   _id: string;
   profession: Profession;
   headline?: string;
+  identityDocumentUrl?: string;
   license: {
+    documentUrl?: string;
     number: string;
     issuingBody: string;
     expiresAt?: string;
