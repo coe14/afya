@@ -1,3 +1,4 @@
+import { CareNotice } from '../../components/ui/CareNotice';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
@@ -47,6 +48,7 @@ export function BookingDialog({ service, provider, close }: {
         <h2 id="visit-title" className="text-2xl">{receipt ? 'Visit requested' : 'Book a home visit'}</h2>
         <Button disabled={busy} variant="ghost" onClick={() => ref.current?.close()}>Close</Button>
       </div>
+      <CareNotice />
       {state.status === 'loading' && <LoadingCard label="Finding bookable visits" />}
       {state.status === 'error' && <ErrorCard title="Could not load offers" error={state.error} onRetry={reload} />}
       {state.status === 'success' && !offer && (
@@ -120,6 +122,10 @@ export function BookingDialog({ service, provider, close }: {
             <textarea name="notes" rows={3} maxLength={2000} className="mt-1 block w-full rounded-xl border border-line p-3 font-normal" />
           </label>
           {error && <p role="alert" className="text-burgundy">{error}</p>}
+          <label className="flex items-start gap-2 text-sm">
+            <input required type="checkbox" className="mt-1" />
+            I consent to this use of the booking details or have the patient's permission to share them.
+          </label>
           <Button className="w-full" disabled={locating} type="submit">{busy ? 'Sending…' : 'Request visit'}</Button>
         </fieldset>
       </form>}

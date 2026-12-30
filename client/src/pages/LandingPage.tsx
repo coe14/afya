@@ -1,3 +1,4 @@
+import { CareNotice } from '../components/ui/CareNotice';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Footer } from '../components/layout/Footer';
@@ -295,6 +296,7 @@ export function LandingPage() {
                   </Button>
                 </div>
               </form>
+              <CareNotice />
 
               {/* Secondary CTA */}
               <div className="mt-5 flex flex-wrap items-center gap-3.5">

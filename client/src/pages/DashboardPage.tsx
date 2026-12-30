@@ -1,3 +1,4 @@
+import { CareNotice } from '../components/ui/CareNotice';
 import { BookingsPanel } from '../features/bookings/BookingsPanel';
 import { ChevronDownIcon } from '../components/ui/icons';
 import { useOutletContext } from "react-router-dom";
@@ -45,6 +46,7 @@ export function DashboardPage() {
           Welcome back, {user.firstName}. {SUBTITLES[user.role]}
         </p>
       </header>
+      <CareNotice />
 
       {user.role !== "patient" && (
         <a href="#verification" onClick={() => setQuery("")}
