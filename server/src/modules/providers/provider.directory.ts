@@ -1,3 +1,4 @@
+import { serviceCity } from './provider.schema';
 import type { RequestHandler } from "express";
 import { z } from "zod";
 import { Provider, User, VERIFICATION_STATUSES } from "../../models";
@@ -14,7 +15,7 @@ export const listProviders: RequestHandler = async (req, res) => {
   const { page, limit, search, specialty, status } = directoryQuery.parse(req.query);
   const visibility = req.user?.role === "admin"
     ? (status ? { "verification.status": status } : {})
-    : { "verification.status": "approved", isAcceptingBookings: true };
+    : { "serviceArea.city": { $in: serviceCity.options }, "verification.status": "approved", isAcceptingBookings: true };
   const filters = search.split(/\s+/).filter(Boolean).map((word) => {
     const literal = new RegExp(word.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&"), "i");
     return { $or: ["name", "professionLabel", "specialties", "city", "headline"].map(

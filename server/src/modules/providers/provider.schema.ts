@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { PROFESSIONS } from "../../models";
 
+export const serviceCity = z.enum(["Kombolcha", "Dessie"]);
+
 /* ────────────────────────────────────────────────────────────
  * 1. Reusable field rules
  * ──────────────────────────────────────────────────────────── */
@@ -84,7 +86,7 @@ export const createProviderProfileSchema = z.object({
       longitude: z.number().min(-180).max(180),
     }),
     radiusKm: z.number().min(1).max(200).default(10),
-    city: z.string().trim().min(1).max(100).optional(),
+    city: serviceCity,
     region: z.string().trim().min(1).max(100).optional(),
   }),
 });

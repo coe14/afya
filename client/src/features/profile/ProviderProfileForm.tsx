@@ -24,7 +24,13 @@ function EnrollmentFields() {
       </label>
       <TextField required label="License number" name="number" maxLength={60} />
       <TextField required label="Issuing body" name="issuer" maxLength={120} />
-      <TextField label="City" name="city" maxLength={100} />
+      <label>Service city
+        <select required name="city" defaultValue="" className="block w-full rounded-xl border border-line p-3">
+          <option value="" disabled>Choose a city</option>
+          <option>Kombolcha</option>
+          <option>Dessie</option>
+        </select>
+      </label>
       <TextField required type="number" label="Latitude" name="latitude" step="any" min={-90} max={90} />
       <TextField required type="number" label="Longitude" name="longitude" step="any" min={-180} max={180} />
       <TextField required type="number" label="Travel radius (km)" name="radius" defaultValue={10} min={1} max={200} />
@@ -56,7 +62,7 @@ export function ProviderProfileForm({ verification }: { verification: Verificati
         ...details, profession: text('profession'),
         license: { number: text('number'), issuingBody: text('issuer') },
         serviceArea: {
-          city: text('city') || undefined, radiusKm: Number(text('radius')),
+          city: text('city'), radiusKm: Number(text('radius')),
           location: { latitude: Number(text('latitude')), longitude: Number(text('longitude')) },
         },
       });

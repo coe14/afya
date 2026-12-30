@@ -73,12 +73,12 @@ const end = new Date('2099-01-01T12:30:00Z');
 const body = {
   provider: id(), service: id(), scheduledStart: start.toISOString(),
   expectedTotal: 25000, duration: 30,
-  address: { latitude: 9, longitude: 38, line1: 'Example', city: 'Addis Ababa' },
+  address: { latitude: 9, longitude: 38, line1: 'Example', city: 'Dessie' },
 };
 const input = createSchema.parse(body);
 const provider = new Provider({
   _id: body.provider, user: id(), profession: 'nurse', license: { number: 'A' },
-  services: [{ service: body.service, isActive: true }], serviceArea: { radiusKm: 10 },
+  services: [{ service: body.service, isActive: true }], serviceArea: { city: 'Dessie', radiusKm: 10 },
 });
 const service = new Service({
   _id: body.service, name: 'Visit', category: 'nursing', pricingModel: 'hourly',
@@ -88,7 +88,7 @@ const service = new Service({
 test('empty directory, missing optional hours and inactive links', async t => {
   const row = {
     ...provider.toObject(), user: { firstName: 'Test', lastName: 'Provider' },
-    availability: undefined, serviceArea: { radiusKm: 10, location: { coordinates: [38, 9] } },
+    availability: undefined, serviceArea: { city: 'Dessie', radiusKm: 10, location: { coordinates: [38, 9] } },
   };
   const rows: typeof row[] = [];
   t.mock.method(Provider, 'find', () => ({ populate: () => ({ lean: async () => rows }) }));
@@ -116,6 +116,16 @@ test('options distinguish transient database failures and omit private data from
   const output = JSON.stringify(log.mock.calls.map(call => call.arguments));
   assert.match(output, /MongooseServerSelectionError/);
   for (const privateValue of [patient, body.service, cause.message]) assert.ok(!output.includes(privateValue));
+});
+
+test('only supported cities and full visits within Ethiopian hours are accepted', () => {
+  const inCity = (city: string) => createSchema.safeParse({ ...body, address: { ...body.address, city } }).success;
+  assert.ok(inCity('Kombolcha') && inCity('Dessie'));
+  assert.equal(inCity('Addis Ababa'), false);
+  const time = (hm: string) => new Date('2099-01-01T' + hm + ':00Z');
+  checkSchedule(provider, time('05:00'), time('15:00'));
+  assert.throws(() => checkSchedule(provider, time('04:59'), time('05:30')), /Ethiopia/);
+  assert.throws(() => checkSchedule(provider, time('14:30'), time('15:01')), /Ethiopia/);
 });
 
 test('invalid dates, blocked hours and permissions', () => {
@@ -149,6 +159,7 @@ test('reserve, overlap, stale quote and lifecycle without a database', async t =
     await this.validate();
     return this;
   });
+  await assert.rejects(reserve(patient, { ...input, address: { ...input.address, city: 'Kombolcha' } }), /visit city/);
   const booking = await reserve(patient, input);
   assert.equal(booking.status, 'pending');
   assert.equal(booking.pricing.total, 25000);

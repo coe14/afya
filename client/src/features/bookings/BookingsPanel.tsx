@@ -99,7 +99,7 @@ function Visit({ booking, role, refresh }: { booking: Booking; role: UserRole; r
         </Chip>
       </div>
       <p className="font-semibold text-forest">
-        {start.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · {formatDuration(serviceSnapshot.durationMinutes)} · {formatMoney(pricing.total, pricing.currency)}
+        {start.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Addis_Ababa' })} EAT · {formatDuration(serviceSnapshot.durationMinutes)} · {formatMoney(pricing.total, pricing.currency)}
       </p>
       <div className="text-sm text-muted">
         {role !== 'patient' && patient && <p>Patient · {patient.firstName} {patient.lastName}</p>}

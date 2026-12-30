@@ -6,8 +6,9 @@ import { buildPaginationMeta } from '../../utils/pagination';
 import { checkSchedule, quote, transition } from './booking.rules';
 import type { RequestInput, Decision } from './booking.schema';
 
+import { serviceCity } from '../providers/provider.schema';
 type Actor = { id: string; role: UserRole };
-const available = { 'verification.status': 'approved', isAcceptingBookings: true } as const;
+const available = { 'serviceArea.city': { $in: serviceCity.options }, 'verification.status': 'approved', isAcceptingBookings: true } as const;
 const active = [...ACTIVE_BOOKING_STATUSES];
 
 export async function choices(filter: { provider?: string; service?: string }) {
@@ -87,11 +88,12 @@ export async function reserve(patient: string, input: RequestInput) {
     const end = new Date(start.getTime() + price.duration * 60000);
     checkSchedule(provider, start, end);
     const { longitude, latitude, city, line1 } = input.address;
+    if (city !== provider.serviceArea.city) throw ApiError.badRequest('Choose a provider in the visit city.');
     const coordinates = [longitude, latitude];
     const withinArea = await Provider.exists({ _id: provider._id, 'serviceArea.location': {
       $geoWithin: { $centerSphere: [coordinates, provider.serviceArea.radiusKm / 6371] },
     } }).session(session);
-    if (!withinArea) throw ApiError.badRequest('Address outside this providerâ€™s service area.');
+    if (!withinArea) throw ApiError.badRequest('Address outside the provider service area.');
     if (await Booking.exists(overlap(input, patient, end)).session(session)) {
       throw ApiError.conflict('You or the provider already have a visit at this time.');
     }

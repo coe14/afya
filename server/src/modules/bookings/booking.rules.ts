@@ -8,12 +8,20 @@ export function quote(provider: Pick<IProvider, 'services' | 'profession'>, serv
   const duration = offer.customDurationMinutes ?? service.defaultDurationMinutes;
   const price = offer.customPrice ?? service.basePrice;
   const total = service.pricingModel === 'hourly' ? Math.round(price.amount * duration / 60) : price.amount;
-  if (price.currency !== 'ETB' || !Number.isSafeInteger(total)) return;
+  if (price.currency !== 'ETB' || duration > 600 || !Number.isSafeInteger(total)) return;
   return { duration, total };
 }
 
 export function checkSchedule(provider: IProvider, start: Date, end: Date) {
   if (start.getTime() <= Date.now() || end <= start) throw ApiError.badRequest('Choose a future visit.');
+  // Ethiopia observes UTC+3 year-round. Both boundaries fall on the same UTC day.
+  const opening = new Date(start);
+  opening.setUTCHours(5, 0, 0, 0);
+  const closing = new Date(start);
+  closing.setUTCHours(15, 0, 0, 0);
+  if (start < opening || end > closing) {
+    throw ApiError.badRequest('Visits must fit between 8:00 AM and 6:00 PM Ethiopia time.');
+  }
   if (provider.license.expiresAt && provider.license.expiresAt < end) throw ApiError.conflict('License expires before the visit ends.');
   if (provider.timeOff.some(t => t.from < end && t.to > start)) throw ApiError.conflict('Provider is away at that time.');
   const { weekly, timezone } = provider.availability;

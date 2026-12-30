@@ -83,7 +83,7 @@ const HOW_IT_WORKS_STEPS = [
     step: '01',
     title: 'Choose a care service',
     description:
-      'Search by clinical need and neighborhood, compare visit durations, and review transparent starting prices.',
+      'Search by service and city, compare visit durations, and review transparent starting prices.',
     Icon: SearchIcon,
   },
   {
@@ -279,13 +279,15 @@ export function LandingPage() {
 
                   <label className="relative flex items-center border-t border-line pt-2 sm:border-l sm:border-t-0 sm:pl-2 sm:pt-0">
                     <span className="sr-only">Location</span>
-                    <input
-                      type="text"
+                    <select
                       value={locationQuery}
                       onChange={(event) => setLocationQuery(event.target.value)}
-                      placeholder="Your area or neighborhood"
-                      className="h-11 w-full rounded-xl bg-transparent px-3 text-sm text-ink placeholder:text-muted focus:bg-cream/60 focus:outline-none"
-                    />
+                      className="h-11 w-full rounded-xl bg-transparent px-3 text-sm text-ink"
+                    >
+                      <option value="">Kombolcha or Dessie</option>
+                      <option>Kombolcha</option>
+                      <option>Dessie</option>
+                    </select>
                   </label>
 
                   <Button type="submit" className="w-full sm:w-auto">
