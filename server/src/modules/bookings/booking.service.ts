@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
-import { Booking, Provider, Service, User, ACTIVE_BOOKING_STATUSES, type UserRole } from '../../models';
+import { Booking, Provider, Review, Service, User, ACTIVE_BOOKING_STATUSES, type UserRole } from '../../models';
 import { ApiError } from '../../utils/ApiError';
 import { buildPaginationMeta } from '../../utils/pagination';
 import { checkSchedule, quote, transition } from './booking.rules';
@@ -165,4 +165,19 @@ export async function change(actor: Actor, id: string, decision: Decision) {
   }, { new: true, runValidators: true }).select(fields);
   if (!booking) throw ApiError.conflict('This booking is unavailable for that action. Refresh and try again.');
   return booking;
+}
+
+export async function hasFeedback(patient: string, booking: string) {
+  return Boolean(await Review.exists({ booking, patient }));
+}
+
+export async function submitFeedback(patient: string, id: string, input: { rating: number; comment?: string }) {
+  const visit = await Booking.findOne({ _id: id, patient, status: 'completed' }).select('provider service');
+  if (!visit) throw ApiError.notFound('Completed visit not found.');
+  if (await hasFeedback(patient, id)) throw ApiError.conflict('Feedback already received.');
+  // The unique booking index also protects against simultaneous submissions.
+  await Review.create({
+    booking: id, patient, provider: visit.provider, service: visit.service,
+    rating: input.rating, comment: input.comment, moderation: { status: 'hidden' },
+  });
 }

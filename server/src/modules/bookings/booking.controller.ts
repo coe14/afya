@@ -4,7 +4,7 @@ import { ApiError } from '../../utils/ApiError';
 import { logger } from '../../utils/logger';
 import { getCurrentUser } from '../users/user.service';
 import { objectIdSchema } from '../providers/provider.schema';
-import { actionSchema, createSchema, listSchema, optionsSchema } from './booking.schema';
+import { actionSchema, feedbackSchema, createSchema, listSchema, optionsSchema } from './booking.schema';
 import * as bookings from './booking.service';
 
 async function actor(req: Request) {
@@ -18,8 +18,17 @@ export const browse: RequestHandler = async (req, res) => {
   res.json(await bookings.list(await actor(req), listSchema.parse(req.query)));
 };
 export const details: RequestHandler = async (req, res) => {
-  const booking = await bookings.getOne(await actor(req), objectIdSchema.parse(req.params.id));
-  res.set('Cache-Control', 'private, no-store').json({ data: { booking } });
+  const user = await actor(req);
+  const id = objectIdSchema.parse(req.params.id);
+  const booking = await bookings.getOne(user, id);
+  const reviewed = user.role === 'patient' && booking.status === 'completed'
+    ? await bookings.hasFeedback(user.id, id) : undefined;
+  res.set('Cache-Control', 'private, no-store').json({ data: { booking, reviewed } });
+};
+export const feedback: RequestHandler = async (req, res) => {
+  const patient = await actor(req);
+  await bookings.submitFeedback(patient.id, objectIdSchema.parse(req.params.id), feedbackSchema.parse(req.body));
+  res.status(201).json({ data: { reviewed: true } });
 };
 export const create: RequestHandler = async (req, res) => {
   const patient = await actor(req);

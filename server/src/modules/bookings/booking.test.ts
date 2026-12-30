@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
-import { Booking, Provider, Service, User } from '../../models';
-import { createSchema } from './booking.schema';
-import { change, choices, getOne, list, overlap, reserve } from './booking.service';
+import { Booking, Provider, Review, Service, User } from '../../models';
+import { createSchema, feedbackSchema } from './booking.schema';
+import { change, choices, getOne, list, overlap, reserve, submitFeedback } from './booking.service';
 import { options } from './booking.controller';
 import { logger } from '../../utils/logger';
 import type { Request, Response } from 'express';
@@ -202,4 +202,31 @@ test('reserve, overlap, stale quote and lifecycle without a database', async t =
   booking.status = 'pending';
   await change({ role: 'patient', id: patient }, key, { action: 'cancel' });
   assert.equal(booking.status, 'cancelled');
+});
+
+test('private feedback requires an owned completed visit and accepts one rating', async t => {
+  const key = id();
+  const visit = { patient, provider: id(), service: id(), status: 'completed' };
+  const input = feedbackSchema.parse({ rating: 5, comment: '  Helpful  ' });
+  assert.equal(input.comment, 'Helpful');
+  for (const rating of [0, 1.5, 6]) assert.ok(!feedbackSchema.safeParse({ rating }).success);
+  assert.ok(!feedbackSchema.safeParse({ rating: 4, patient }).success);
+  t.mock.method(Booking.collection, 'findOne', (filter: { patient?: unknown; status?: string }) => {
+    if (filter.patient && (String(filter.patient) !== patient || filter.status !== visit.status)) return null;
+    return visit;
+  });
+  let saved = false;
+  t.mock.method(Review, 'exists', async () => saved);
+  t.mock.method(Review.collection, 'insertOne', async (doc: InstanceType<typeof Review>) => {
+    assert.equal(doc.moderation.status, 'hidden');
+    assert.equal(String(doc.provider), visit.provider);
+    saved = true;
+    return { acknowledged: true, insertedId: doc._id };
+  });
+  await assert.rejects(submitFeedback(id(), key, input), /not found/);
+  visit.status = 'pending';
+  await assert.rejects(submitFeedback(patient, key, input), /not found/);
+  visit.status = 'completed';
+  await submitFeedback(patient, key, input);
+  await assert.rejects(submitFeedback(patient, key, input), /already received/);
 });
